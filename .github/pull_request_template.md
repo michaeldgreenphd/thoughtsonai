@@ -8,7 +8,7 @@
 
 ## Privacy checklist
 
-- [ ] No interview text, quotes, close paraphrases or names; interviews by ID only
+- [ ] No interview text, close paraphrases or names outside `docs/quotes.md`; quotes there only after the owner's review; interviews by ID only
 - [ ] `python scripts/privacy_check.py --all --against-data scripts/explore/_local/raw/transcripts.parquet` passed locally
 - [ ] Nothing from interviews with a suicide or self-harm warning is quoted or described
 - [ ] No paid model calls, or the owner approved them on the issue or pull request

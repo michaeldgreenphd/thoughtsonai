@@ -10,6 +10,8 @@ No models and no API calls. Results are in `docs/sdoh_map/`; start with
 - `_local/` is gitignored. It holds the downloaded data and every output that
   contains interview text (review snippets). Never commit it.
 - Committed outputs hold interview IDs, counts and lexicon terms only.
+- `quote_candidates.py` writes candidate quotes to `_local/quotes/` for the
+  owner's review. Only quotes the owner picks go into `docs/quotes.md`.
 - Interviews with a suicide or self-harm content warning stay in all counts and
   carry `never_quote = 1` in the index. The review sampler skips them.
 - The `question_anchors` lists in `lexicon.yaml` are fragments of Anthropic's

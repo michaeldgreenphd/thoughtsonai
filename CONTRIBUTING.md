@@ -52,12 +52,34 @@ anywhere.
 The checks can't catch everything: paraphrase, a name inside a short phrase,
 Japanese or Chinese text, and screenshots all get through. So also check by eye
 that nothing you add (docs, figure labels, issue and pull request text, commit
-messages) quotes or closely paraphrases an interview, and that interviews with
-`never_quote = 1` are not described at all.
+messages) quotes or closely paraphrases an interview outside `docs/quotes.md`,
+and that interviews with `never_quote = 1` are not described at all.
 
 If a check fails on something you didn't mean to add, unstage it
 (`git restore --staged <file>`). If it already reached GitHub, tell the owner
 rather than rewriting history yourself.
+
+## Quotes
+
+Quotes go only in `docs/quotes.md`, and only after the owner has reviewed them.
+To propose some:
+
+1. Run `python scripts/explore/quote_candidates.py --show`. It writes candidates
+   to the gitignored `scripts/explore/_local/quotes/` and prints them, numbered.
+   It skips interviews with a content warning, the sensitive topics listed in
+   its docstring, and sentences with names, places, ages or dates. Its screens
+   are keyword lists, so read every candidate yourself.
+2. Tell the owner which candidates you suggest by number and interview ID, never
+   by their text: not in an issue, a pull request or a message. The script gives
+   the same list on the owner's machine.
+3. Add only the quotes the owner approves, in the format at the top of
+   `docs/quotes.md`.
+
+The privacy check allows participant text in `docs/quotes.md` only for the
+quotes it lists. It checks each one word for word against the named turn,
+rejects quotes over 25 words or from an interview with a content warning, and
+fails if a listed quote appears in any other file. It can't judge whether a
+quote is appropriate; that is what the owner's review is for.
 
 ## Paid model calls
 
