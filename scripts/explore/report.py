@@ -4,7 +4,8 @@
 
 Reads  scripts/explore/_local/out/{interviews,hits}.parquet (from lexscan.py scan)
        scripts/explore/lexicon.yaml, scripts/explore/frameworks.yaml
-       docs/sdoh_map/precision_review.csv (optional; manual precision labels)
+       docs/sdoh_map/relabel/model_labels_hidden.csv (the model's precision labels)
+       docs/sdoh_map/relabel/precision_relabel_blind.csv (human labels, once filled)
 Writes docs/sdoh_map/tables/*.csv, docs/sdoh_map/figures/*.png,
        docs/sdoh_map/interview_index.csv.gz, docs/sdoh_map/results.md
 
@@ -131,28 +132,88 @@ def health_relevance(iv):
 # --------------------------------------------------------------------------
 
 
+RELABEL = DOCS / "relabel"
+
+
+def codebook_status(barriers):
+    """Category -> status against config/codebook.yaml via scripts/explore/codebook_map.yaml."""
+    path = HERE / "codebook_map.yaml"
+    if not path.exists() or not (ROOT / "config" / "codebook.yaml").exists():
+        return {b: "" for b in barriers}
+    cm = yaml.safe_load(path.read_text(encoding="utf-8"))
+    out = {}
+    for b in barriers:
+        ents = cm["map"].get(b, [])
+        if b in cm.get("jointly_full", []):
+            out[b] = "covered jointly"
+        elif any(e["fit"] == "full" for e in ents):
+            out[b] = "covered"
+        else:
+            out[b] = cm.get("scope", {}).get(b, "in_scope_gap").replace("_", " ")
+    return out
+PROVISIONAL = "PROVISIONAL: one model labeller, no human check"
+CB_STATUS: dict = {}
+
+
+def _kappa(a, b):
+    a, b = list(a), list(b)
+    n = len(a)
+    if n == 0:
+        return float("nan")
+    cats = sorted(set(a) | set(b))
+    po = sum(x == y for x, y in zip(a, b)) / n
+    pe = sum((a.count(c) / n) * (b.count(c) / n) for c in cats)
+    return (po - pe) / (1 - pe) if pe < 1 else float("nan")
+
+
 def precision_table(lx):
-    """Strict = 1p or 1g; lenient adds 2 (implied); personal = 1p among strict."""
-    path = DOCS / "precision_review.csv"
-    if not path.exists():
-        return pd.DataFrame()
-    pr = pd.read_csv(path, dtype={"label": str})
-    pr = pr[pr.still_candidate]
-    pr["grp"] = np.where(pr.lang == "en", "en", "other")
+    """Strict = 1p or 1g; lenient adds 2 (implied); personal = 1p among strict.
+
+    Uses the model's labels (relabel/model_labels_hidden.csv) until every item in
+    relabel/precision_relabel_blind.csv has a human label; then uses the human
+    labels. Agreement is written whenever any human label exists.
+    Returns (table, source) where source is "model" or "human".
+    """
+    hidden = RELABEL / "model_labels_hidden.csv"
+    if not hidden.exists():
+        return pd.DataFrame(), "none"
+    m = pd.read_csv(hidden, dtype={"model_label": str})
+    m = m[m.still_candidate].copy()
+    m["label"] = m.model_label
+    source = "model"
+    blind = RELABEL / "precision_relabel_blind.csv"
+    if blind.exists():
+        b = pd.read_csv(blind, dtype=str, keep_default_na=False)
+        filled = b[b.label.str.strip() != ""]
+        if len(filled):
+            j = m.merge(filled[["item", "label"]].astype({"item": int}), on="item", suffixes=("_model", "_human"))
+            strict = lambda s: s.isin(["1p", "1g"])
+            agree = pd.DataFrame([{
+                "n_items": len(j),
+                "kappa_4_labels": _kappa(j.label_human, j.label_model),
+                "kappa_strict_yes_no": _kappa(strict(j.label_human), strict(j.label_model)),
+                "raw_agreement_4_labels": (j.label_human == j.label_model).mean(),
+            }])
+            agree.to_csv(TAB / "relabel_agreement.csv", index=False, float_format="%.3f")
+            if len(filled) == len(b):
+                m = m.drop(columns="label").merge(filled[["item", "label"]].astype({"item": int}), on="item")
+                source = "human"
+    m["grp"] = np.where(m.lang == "en", "en", "other")
     rows = []
-    for (b, grp), g in pr.groupby(["barrier", "grp"]):
+    for (bb, grp), g in m.groupby(["barrier", "grp"]):
         n = len(g)
         k = int(g.label.isin(["1p", "1g"]).sum())
         kl = int(g.label.isin(["1p", "1g", "2"]).sum())
         kp = int((g.label == "1p").sum())
         p, lo, hi = wilson(k, n)
         pl, llo, lhi = wilson(kl, n)
-        rows.append({"barrier": b, "lang": grp, "langs": ",".join(sorted(g.lang.unique())), "n_reviewed": n,
+        rows.append({"barrier": bb, "lang": grp, "langs": ",".join(sorted(g.lang.unique())), "n_reviewed": n,
                      "n_strict": k, "n_lenient": kl, "n_personal": kp,
                      "precision": p, "ci_low": lo, "ci_high": hi,
                      "precision_lenient": pl, "lenient_low": llo, "lenient_high": lhi,
-                     "personal_share_of_strict": kp / k if k else np.nan})
-    return pd.DataFrame(rows)
+                     "personal_share_of_strict": kp / k if k else np.nan, "source": source,
+                     "status": "PROVISIONAL" if source == "model" else "human-labelled"})
+    return pd.DataFrame(rows), source
 
 
 def barrier_overall(lx, iv, ht, wide, prec):
@@ -211,6 +272,8 @@ def barrier_overall(lx, iv, ht, wide, prec):
                 "est_stated_en_low": n_c_en * float(pr.ci_low.iloc[0]) if len(pr) else np.nan,
                 "est_stated_en_high": n_c_en * float(pr.ci_high.iloc[0]) if len(pr) else np.nan,
                 "brief_named_gap": b in BRIEF_GAPS,
+                "codebook_status": CB_STATUS.get(b, ""),
+                "precision_source": "model (provisional)" if len(pr) and pr.source.iloc[0] == "model" else ("human" if len(pr) else ""),
             }
         )
     df = pd.DataFrame(rows).sort_values("candidate_per_1000", ascending=False)
@@ -403,7 +466,7 @@ def fig_crosswalk(fw, lx, overall, path):
     plt.close(fig)
 
 
-def fig_gaps(overall, n_en, path):
+def fig_gaps(overall, n_en, path, source="model"):
     g = overall.dropna(subset=["est_stated_en"]).copy()
     for c in ("est_stated_en", "est_stated_en_low", "est_stated_en_high"):
         g[c] = 1000 * g[c] / n_en
@@ -411,18 +474,30 @@ def fig_gaps(overall, n_en, path):
     fig, ax = plt.subplots(figsize=(6.6, 0.24 * len(g) + 1.1))
     y = np.arange(len(g))
     vmax = g.est_stated_en_high.max()
-    for yi, (_, r) in zip(y, g.iterrows()):
-        col = BLUE if r.brief_named_gap else FAINT
+    use_cb = g.codebook_status.astype(str).str.len().gt(0).any()
+    is_gap = (g.codebook_status.isin(["in scope gap", "partly in scope"]) if use_cb else g.brief_named_gap).tolist()
+    for yi, (_, r), gap in zip(y, g.iterrows(), is_gap):
+        col = BLUE if gap else FAINT
         ax.plot([r.est_stated_en_low, r.est_stated_en_high], [yi, yi], color=col, lw=1.4, alpha=0.6, zorder=1)
         ax.scatter([r.est_stated_en], [yi], s=26, color=col, zorder=3, edgecolor="white", linewidth=0.8)
         ax.text(r.est_stated_en_high + vmax * 0.02, yi, f"{r.est_stated_en:.1f}", va="center", fontsize=7.5, color=INK2)
     ax.set_yticks(y)
-    ax.set_yticklabels([r.label + ("  *" if r.brief_named_gap else "") for _, r in g.iterrows()])
+    if use_cb:
+        labs = [r.label + ("  [gap]" if gap else ("  [social need]" if r.codebook_status.startswith("social need") else ""))
+                for (_, r), gap in zip(g.iterrows(), is_gap)]
+    else:
+        labs = [r.label + ("  *" if r.brief_named_gap else "") for _, r in g.iterrows()]
+    ax.set_yticklabels(labs)
     ax.set_xlim(0, vmax * 1.15)
     ax.set_ylim(-0.7, len(g) - 0.3)
-    ax.set_title("Estimated English interviews per 1,000 that state each barrier or need", loc="left", fontsize=9.5, pad=8)
+    title = "Estimated English interviews per 1,000 that state each barrier or need"
+    if source == "model":
+        title += "\nPROVISIONAL: precision from one model labeller, no human check"
+    ax.set_title(title, loc="left", fontsize=9.5, pad=8)
+    key = ("Blue and [gap]: barrier to care with no full code in codebook v1.1. [social need]: outside the codebook's scope.\n"
+           if use_cb else "Blue and *: the five gaps named in the brief.\n")
     fig.text(0.0, -0.01, "Dot: keyword candidates times strict precision from 20 hand-checked hits; line: 95% interval of that precision.\n"
-             "Blue and *: the five gaps named in the brief. English interviews only (93,372).",
+             + key + "English interviews only (93,372).",
              fontsize=7, color=INK2, ha="left", va="top")
     fig.savefig(path)
     plt.close(fig)
@@ -463,7 +538,9 @@ def main():
     N = len(iv)
     ht = candidates(lx, ht)
     wide = per_interview(ht, iv, barriers)
-    prec = precision_table(lx)
+    global CB_STATUS
+    CB_STATUS = codebook_status(barriers)
+    prec, prec_source = precision_table(lx)
     if len(prec):
         prec.to_csv(TAB / "precision.csv", index=False, float_format="%.3f")
 
@@ -547,7 +624,7 @@ def main():
         "Keyword candidates per 1,000 interviews, 20 countries with most interviews",
         note="Countries use ISO two-letter codes. All interview languages within a country are pooled.",
     )
-    fig_gaps(overall, int((iv.language == "en").sum()), FIG / "fig4_gaps_ranked.png")
+    fig_gaps(overall, int((iv.language == "en").sum()), FIG / "fig4_gaps_ranked.png", prec_source)
     care = ["cost_affordability", "insurance_coverage", "wait_availability", "health_literacy_navigation", "housing_instability", "food_insecurity"]
     pairs = [("en", c) for c in ["US", "GB", "CA", "AU", "IN", "NG"]] + [("es", c) for c in ["MX", "AR", "CO", "ES", "CL", "PE"]]
     wl = within.reset_index().set_index(["language", "country"])
@@ -570,7 +647,7 @@ def main():
     )
 
     # ---------------- results.md ----------------
-    write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx)
+    write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source)
     print("done:", N, "interviews")
 
 
@@ -587,7 +664,8 @@ def md_table(df, cols, fmt=None, header=None):
     return "\n".join(lines)
 
 
-def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx):
+def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source="model"):
+    pv = " (PROVISIONAL)" if prec_source == "model" else ""
     N = len(iv)
     lab = {b: v["label"] for b, v in lx["barriers"].items()}
     o = overall.copy()
@@ -601,7 +679,7 @@ def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segc
         o,
         ["label", "kind", "raw_interviews", "candidate_loose_interviews", "candidate_interviews", "candidate_per_1000", "share_turns_outside_q6", "precision", "lenient", "personal"],
         {"candidate_per_1000": "{:.1f}", "share_turns_outside_q6": "{:.0%}", "raw_interviews": "{:,}", "candidate_interviews": "{:,}", "candidate_loose_interviews": "{:,}"},
-        ["Category", "Kind", "Any hit", "Health term in same turn", "Candidates (health term nearby)", "Per 1,000", "Candidate turns outside Q6", "English strict precision (95% CI, n)", "Lenient", "Personal share of strict"],
+        ["Category", "Kind", "Any hit", "Health term in same turn", "Candidates (health term nearby)", "Per 1,000", "Candidate turns outside Q6", f"English strict precision{pv} (95% CI, n)", f"Lenient{pv}", f"Personal share of strict{pv}"],
     )
     top = list(overall.barrier[:10])
     bl = by_lang.copy()
@@ -645,7 +723,7 @@ keyword candidates, not prevalence. Regenerate rather than edit.
 A *candidate* is an interview where a category term appears in a participant
 turn; for access barriers a health-care term must also appear within about 100
 characters (30 for Japanese and Chinese, 60 for Korean). "Health term in same
-turn" is the looser rule, shown for comparison. Strict precision counts hand-checked
+turn" is the looser rule, shown for comparison. {"**Precision is " + PROVISIONAL + ".** " if prec_source == "model" else ""}Strict precision counts hand-checked
 hits that state the barrier as experienced or as a present fact; lenient adds
 hits that only imply it (a wish or proposal). Candidate turns outside Q6 are
 among interviews where both the Q6 and Q7 prompts were located.

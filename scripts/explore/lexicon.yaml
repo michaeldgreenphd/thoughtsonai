@@ -83,6 +83,12 @@ macros:
     hc: ["sanità", "sanitari*", "ospedal*", "medic*", "asl", "ssn"]
 
 question_anchors:
+  # These lists hold words and short fragments of Anthropic's scripted
+  # interviewer questions (the Q6 and Q7 prompts, and the company name the Q8
+  # prompt uses), in about 30 languages. They are used only to find where Q6
+  # and Q7 start in each transcript. They come from interviewer turns and
+  # contain no participant text.
+  #
   # Segmenting a transcript by question. Patterns are matched against
   # interviewer turns only, with every language's words pooled, because the
   # interview language field does not always match the language spoken.

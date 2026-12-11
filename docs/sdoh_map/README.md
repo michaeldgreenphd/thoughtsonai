@@ -9,9 +9,10 @@ appear by ID only.
 |---|---|
 | `MORNING.md` | Summary, tables, figures, codebook suggestions, limits |
 | `crosswalk.md` | Item-level crosswalk to four frameworks, with sources |
-| `codebook_gaps.md` | Gap list against `config/codebook.yaml` (placeholder until the codebook is committed) |
+| `codebook_gaps.md` | Codebook v1.1 codes against the keyword categories, and the gap list (map in `scripts/explore/codebook_map.yaml`) |
 | `results.md` | All generated tables (regenerate; do not edit) |
-| `precision_review.csv` | Hand labels for 644 sampled hits, 598 of them still candidates under the final lexicon (ID, turn, category, lexicon term, label) |
+| `sample_comparison_*.md` / `.csv` | Coder sample (2,500) and triple-coded sample (200) against the full set, a health proxy, and each other |
+| `relabel/` | Blind re-label file for the precision sample, the model's hidden labels, and instructions. Precision figures are provisional until a person re-labels |
 | `interview_index.csv.gz` | One row per interview (187,098), IDs and derived fields only |
 | `tables/` | CSV versions of every table |
 | `figures/` | PNG figures |

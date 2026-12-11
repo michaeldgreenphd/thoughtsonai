@@ -12,6 +12,9 @@ No models and no API calls. Results are in `docs/sdoh_map/`; start with
 - Committed outputs hold interview IDs, counts and lexicon terms only.
 - Interviews with a suicide or self-harm content warning stay in all counts and
   carry `never_quote = 1` in the index. The review sampler skips them.
+- The `question_anchors` lists in `lexicon.yaml` are fragments of Anthropic's
+  scripted interviewer questions, used only to find where Q6 and Q7 start; they
+  contain no participant text.
 
 ## Setup
 
@@ -26,10 +29,13 @@ pip install pyarrow pandas matplotlib pyyaml tabulate
 
 ```bash
 python3 -I scripts/explore/lexscan.py scan        # about 4 minutes on 4 cores
-python3 -I scripts/explore/build_precision.py     # joins hand labels to the final hits
+python3 -I scripts/explore/build_precision.py     # hidden model labels + blind re-label file
 python3 -I scripts/explore/report.py              # tables, figures, index, results.md
-python3 -I scripts/explore/crosswalk.py           # crosswalk.md; codebook_gaps.md if config/codebook.yaml exists
-python3 -I scripts/explore/compare_sample.py --ids <sample_ids.csv> --out docs/sdoh_map/sample_comparison.md
+python3 -I scripts/explore/crosswalk.py           # crosswalk.md and codebook_gaps.md (reads config/codebook.yaml)
+python3 -I scripts/explore/compare_sample.py --ids data/sample_ids_coder.txt --out docs/sdoh_map/sample_comparison_coder.md
+python3 -I scripts/explore/compare_sample.py --ids data/sample_ids_blind200.txt --reference-ids data/sample_ids_coder.txt \
+    --out docs/sdoh_map/sample_comparison_blind200_vs_coder.md
+python3 -I scripts/explore/lexscan.py show --items 1-20   # passages for the blind re-label (screen only)
 ```
 
 ## Files
@@ -38,11 +44,12 @@ python3 -I scripts/explore/compare_sample.py --ids <sample_ids.csv> --out docs/s
 |---|---|
 | `lexicon.yaml` | Barrier categories, terms per language (13 languages), health-care anchor terms, noise markers, question anchors, matching rules |
 | `frameworks.yaml` | Crosswalk of each category to Healthy People 2030, the AHC HRSN screening tool, PRAPARE and Levesque et al. 2013, with citations and verification status |
-| `lexscan.py` | `scan`: segments each interview by question and matches participant turns. `review`: prints a seeded sample of hits in context for a precision check (text stays in `_local/review/`). `discover`: lists words that are over-represented near health terms |
-| `build_precision.py` | Reads hand labels from `_local/review/labels.txt` and writes `docs/sdoh_map/precision_review.csv` (IDs and labels, no text) |
+| `codebook_map.yaml` | Reviewed map from each category to the codes in `config/codebook.yaml` (v1.1), with fit and scope; a hand judgment |
+| `lexscan.py` | `scan`: segments each interview by question and matches participant turns. `review`: prints a seeded sample of hits in context for a precision check (text stays in `_local/review/`). `discover`: lists words that are over-represented near health terms. `show`: prints the passage for blind re-label items |
+| `build_precision.py` | Reads the model's labels from `_local/review/labels.txt` and writes `docs/sdoh_map/relabel/model_labels_hidden.csv` and the blind file `precision_relabel_blind.csv` (IDs, no text); never overwrites a blind file that holds labels |
 | `report.py` | Writes `docs/sdoh_map/tables/*.csv`, `figures/*.png`, `interview_index.csv.gz` and `results.md` |
 | `crosswalk.py` | Writes `docs/sdoh_map/crosswalk.md` and `codebook_gaps.md` |
-| `compare_sample.py` | Compares a list of interview IDs with the full index |
+| `compare_sample.py` | Compares a list of interview IDs with the full set, a health proxy, or another ID list; exact tests, Holm-adjusted |
 
 ## How matching works
 
@@ -65,6 +72,10 @@ python3 -I scripts/explore/compare_sample.py --ids <sample_ids.csv> --out docs/s
    or "cost" next to "subscription".
 
 ## Hand labels
+
+The labels behind every precision figure so far come from one model labeller
+(the Claude session that built the map) and are provisional. A person can
+re-label them blind; see `docs/sdoh_map/relabel/README.md`.
 
 `review` prints sampled candidates; labels go in `_local/review/labels.txt`,
 one line per sample:

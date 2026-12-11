@@ -7,6 +7,7 @@ Run from the repository root with an isolated interpreter:
     python3 -I scripts/explore/lexscan.py scan --limit 5000
     python3 -I scripts/explore/lexscan.py review --barrier cost_affordability --lang en --n 15
     python3 -I scripts/explore/lexscan.py discover --lang en
+    python3 -I scripts/explore/lexscan.py show --items 1-10   # blind re-label passages
 
 Inputs : scripts/explore/_local/raw/transcripts.parquet (download it from
          https://institute.anthropic.com/your-thoughts-on-ai/download/)
@@ -612,6 +613,53 @@ def cmd_discover(a):
         print(f"{covered}{lo:6.2f} {k:6d} {o:7d}  {g}")
 
 
+# --------------------------------------------------------------------------
+# Show: print the passage for blind re-label items (text stays on screen)
+# --------------------------------------------------------------------------
+
+BLIND = HERE.parents[1] / "docs" / "sdoh_map" / "relabel" / "precision_relabel_blind.csv"
+
+
+def _items(spec: str) -> list[int]:
+    out = []
+    for part in spec.split(","):
+        if "-" in part:
+            a_, b_ = part.split("-")
+            out.extend(range(int(a_), int(b_) + 1))
+        elif part.strip():
+            out.append(int(part))
+    return out
+
+
+def cmd_show(a):
+    lx = Lexicon()
+    blind = pd.read_csv(BLIND, dtype=str, keep_default_na=False)
+    blind["item"] = blind["item"].astype(int)
+    rows = blind[blind["item"].isin(_items(a.items))]
+    tbl = pq.read_table(RAW, columns=["id", "turns"], filters=[("id", "in", list(set(rows.id)))])
+    turns = {r["id"]: sorted(r["turns"], key=lambda t: t["idx"]) for r in tbl.to_pylist()}
+    for r in rows.itertuples():
+        ts = turns[r.id]
+        turn = int(r.turn)
+        q = [t for t in ts if t["role"] == "assistant" and t["idx"] < turn]
+        ans = next(t for t in ts if t["idx"] == turn)
+        s = norm(ans["text"])
+        term = r.term
+        cfg = lx.langs.get(r.lang, lx.langs["en"])
+        rx = None
+        for key, b, tl, t in lx.terms:
+            if b == r.category and t == term:
+                rx = re.compile(term_regex(t, lx.langs[tl], lx.macros.get(tl, {})))
+                break
+        m = rx.search(s) if rx else None
+        shown = s if not m else s[: m.start()] + "[[" + s[m.start() : m.end()] + "]]" + s[m.end() :]
+        print(f"=== item {r.item} | category {r.category} | language {r.lang} | term {term!r}")
+        if q:
+            print("Interviewer:", norm(q[-1]["text"])[-400:])
+        print("Participant:", shown)
+        print()
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -631,8 +679,10 @@ def main():
     d.add_argument("--max-interviews", type=int, default=20000)
     d.add_argument("--min-count", type=int, default=25)
     d.add_argument("--top", type=int, default=150)
+    w = sp.add_parser("show")
+    w.add_argument("--items", required=True, help="item numbers, e.g. 1-10,15")
     a = p.parse_args()
-    {"scan": cmd_scan, "review": cmd_review, "discover": cmd_discover}[a.cmd](a)
+    {"scan": cmd_scan, "review": cmd_review, "discover": cmd_discover, "show": cmd_show}[a.cmd](a)
 
 
 if __name__ == "__main__":

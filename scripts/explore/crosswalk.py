@@ -67,68 +67,159 @@ def crosswalk_md(fw, lx) -> str:
     )
 
 
+META_KEYS = {"version", "unit", "population", "levesque_ability", "definition"}
+
+
 def _codes(cb) -> list[dict]:
-    """Pull a flat list of codes out of an unknown codebook layout."""
+    """Flat list of codes from codebook YAML.
+
+    Handles `name: description` pairs (v1.1 subcodes, ai_role, outcome,
+    failure_type) and `name: {definition: ...}` blocks (v1.1 binary fields).
+    Derived lists (barrier_kind) are skipped.
+    """
     out = []
 
-    def walk(node, parent=""):
-        if isinstance(node, dict):
-            ident = node.get("id") or node.get("code") or node.get("name") or node.get("key")
-            text = " ".join(
-                str(node.get(k, "")) for k in ("label", "name", "description", "definition", "include", "examples")
-            )
-            if ident and text.strip():
-                out.append({"code": str(ident), "parent": parent, "text": f"{ident} {text}".lower()})
-            for k, v in node.items():
-                if isinstance(v, (dict, list)):
-                    walk(v, str(ident or k))
-        elif isinstance(node, list):
-            for v in node:
-                walk(v, parent)
+    def walk(node, path):
+        if not isinstance(node, dict):
+            return
+        for k, v in node.items():
+            if k in META_KEYS:
+                continue
+            if isinstance(v, str):
+                out.append({"code": str(k), "section": "/".join(path), "text": f"{k} {v}".lower()})
+            elif isinstance(v, dict) and isinstance(v.get("definition"), str):
+                out.append({"code": str(k), "section": "/".join(path), "text": f"{k} {v['definition']}".lower()})
+            elif isinstance(v, dict):
+                walk(v, path + [str(k)])
 
-    walk(cb)
+    walk(cb, [])
     return out
 
 
+def _coder_sample_counts() -> tuple[dict, int]:
+    """Keyword candidates per category inside data/sample_ids_coder.txt, if present."""
+    ids_path = ROOT / "data" / "sample_ids_coder.txt"
+    idx_path = DOCS / "interview_index.csv.gz"
+    if not (ids_path.exists() and idx_path.exists()):
+        return {}, 0
+    import pandas as pd
+
+    ids = set(ids_path.read_text(encoding="utf-8").split())
+    idx = pd.read_csv(idx_path, dtype={"id": str}, keep_default_na=False)
+    s = idx[idx.id.isin(ids)]
+    return {c[2:]: int((s[c] != "").sum()) for c in s.columns if c.startswith("b_")}, len(s)
+
+
 def gaps_md(fw, lx) -> str:
-    rates = {}
+    rows_overall = {}
     bo = DOCS / "tables" / "barrier_overall.csv"
     if bo.exists():
         with bo.open() as f:
             for r in csv.DictReader(f):
-                rates[r["barrier"]] = float(r["candidate_per_1000"])
+                rows_overall[r["barrier"]] = r
     if not CODEBOOK.exists():
         return (
             "# Codebook gaps\n\n"
             "`config/codebook.yaml` was not in the repository when this ran, so no gap "
-            "list against the codebook could be made. Run `python3 -I "
-            "scripts/explore/crosswalk.py` after the codebook is committed; this file "
-            "will then list each crosswalk category with the codebook codes that appear "
-            "to cover it, and the categories no code covers, ranked by keyword "
-            "candidate rate.\n"
+            "list against the codebook could be made.\n"
         )
     cb = yaml.safe_load(CODEBOOK.read_text(encoding="utf-8"))
     codes = _codes(cb)
-    rows = ["| Category | Candidate interviews per 1,000 | Codebook codes that mention it (draft) |", "|---|---:|---|"]
-    gaps = []
-    for b, m in fw["crosswalk"].items():
-        hit = sorted({c["code"] for c in codes if any(s in c["text"] for s in m["synonyms"])})
-        rate = rates.get(b, float("nan"))
-        rows.append(f"| {lx['barriers'][b]['label']} | {rate:.1f} | {', '.join(hit) or '**none (gap)**'} |")
-        if not hit:
-            gaps.append((rate, b))
-    gaps.sort(reverse=True)
-    gl = "\n".join(f"{i}. {lx['barriers'][b]['label']} (`{b}`): {r:.1f} per 1,000" for i, (r, b) in enumerate(gaps, 1))
-    return (
-        "# Codebook gaps\n\n"
-        f"Read {len(codes)} codes from `config/codebook.yaml`. Matching is by keyword "
-        "overlap between each code's text and the category synonyms in "
-        "`frameworks.yaml`; check every row by hand.\n\n"
-        + "\n".join(rows)
-        + "\n\n## Gaps ranked by keyword candidate rate\n\n"
-        + (gl or "No category lacks a matching code.")
-        + "\n"
-    )
+    cmap_path = HERE / "codebook_map.yaml"
+    cmap = yaml.safe_load(cmap_path.read_text(encoding="utf-8")) if cmap_path.exists() else {"map": {}, "scope": {}}
+    version = cb.get("version", "unknown")
+    if cmap.get("codebook_version") and cmap["codebook_version"] != version:
+        warn = (f"\n**Warning:** `codebook_map.yaml` was reviewed against {cmap['codebook_version']}, "
+                f"but the codebook is now {version}. Review the map before using it.\n")
+    else:
+        warn = ""
+    n_en = 93372
+    samp, n_samp = _coder_sample_counts()
+    barrier_codes = [c for c in codes if c["section"].startswith("dimensions/")]
+    sections = {}
+    for c in codes:
+        sections.setdefault(c["section"].split("/")[0] or "(top)", 0)
+        sections[c["section"].split("/")[0] or "(top)"] += 1
+
+    def stated(b):
+        r = rows_overall.get(b)
+        if not r or not r.get("est_stated_en"):
+            return float("nan"), float("nan"), float("nan")
+        return tuple(1000 * float(r[k]) / n_en for k in ("est_stated_en", "est_stated_en_low", "est_stated_en_high"))
+
+    # table 1: codebook barrier subcodes
+    t1 = ["| Codebook dimension | Code | Keyword categories (reviewed map) | Keyword draft (synonym overlap) |", "|---|---|---|---|"]
+    for c in barrier_codes:
+        dim = c["section"].split("/")[1]
+        rev = [f"{b} ({e['fit']})" for b, ents in cmap["map"].items() for e in ents if e["code"] == c["code"]]
+        draft = sorted(b for b, m in fw["crosswalk"].items() if any(s in c["text"] for s in m["synonyms"]))
+        t1.append(f"| {dim} | `{c['code']}` | {', '.join(rev) or '**none**'} | {', '.join(draft) or '-'} |")
+    # table 2: categories
+    t2 = ["| Category | Codebook codes (reviewed) | Scope | Candidates per 1,000 (all) | Candidates in coder sample (of "
+          f"{n_samp:,}) | Stated per 1,000 English, PROVISIONAL (95% CI) |", "|---|---|---|---:|---:|---:|"]
+    gaps_in, gaps_out = [], []
+    for b in fw["crosswalk"]:
+        ents = cmap["map"].get(b, [])
+        codes_txt = ", ".join(f"`{e['code']}` ({e['fit']})" for e in ents) or "-"
+        joint = b in cmap.get("jointly_full", [])
+        full = joint or any(e["fit"] == "full" for e in ents)
+        scope = ("covered jointly" if joint else "covered") if full else cmap["scope"].get(b, "in_scope_gap").replace("_", " ")
+        r = rows_overall.get(b, {})
+        est, lo, hi = stated(b)
+        t2.append(f"| {lx['barriers'][b]['label']} | {codes_txt} | {scope} | {float(r.get('candidate_per_1000', 'nan')):.1f} | "
+                  f"{samp.get(b, 0)} | {est:.1f} ({lo:.1f} to {hi:.1f}) |")
+        if not full:
+            (gaps_out if scope.startswith("social need") else gaps_in).append((est, b, scope, samp.get(b, 0)))
+    gaps_in.sort(reverse=True)
+    gaps_out.sort(reverse=True)
+    gl_in = "\n".join(f"{i}. {lx['barriers'][b]['label']} (`{b}`, {sc}): {e:.1f} per 1,000 English interviews; "
+                       f"{k} keyword candidates in the coder sample" for i, (e, b, sc, k) in enumerate(gaps_in, 1))
+    gl_out = "\n".join(f"{i}. {lx['barriers'][b]['label']} (`{b}`): {e:.1f} per 1,000 English interviews; "
+                        f"{k} keyword candidates in the coder sample" for i, (e, b, sc, k) in enumerate(gaps_out, 1))
+    mapped_full = {e["code"] for ents in cmap["map"].values() for e in ents if e["fit"] == "full"}
+    mapped_any = {e["code"] for ents in cmap["map"].values() for e in ents}
+    partial_only = [c["code"] for c in barrier_codes if c["code"] in mapped_any and c["code"] not in mapped_full]
+    unmapped = [c["code"] for c in barrier_codes if c["code"] not in mapped_any]
+    labels = "\n".join(f"- `{k}`: {v}" for k, v in cmap.get("labels", {}).items())
+    sec = ", ".join(f"{k} {v}" for k, v in sections.items())
+    return f"""# Codebook gaps
+
+Codebook: `config/codebook.yaml`, version `{version}`. Codes read: {len(codes)} ({sec}).
+Generated by `scripts/explore/crosswalk.py` from the reviewed map in
+`scripts/explore/codebook_map.yaml` (a hand judgment, not a test result).
+{warn}
+"Stated" rates multiply English keyword candidates by strict precision from the
+hand check. **Every precision-based number here is provisional: one model
+labeller (the Claude session that built the map), no human check.** The blind
+re-label file is `precision_relabel_blind.csv`.
+
+## Codebook barrier codes and the keyword categories that cover them
+
+{chr(10).join(t1)}
+
+Codes that keyword search covers only in part: {', '.join(f'`{c}`' for c in partial_only) or 'none'}.
+Codes with no keyword category: {', '.join(f'`{c}`' for c in unmapped) or 'none'}.
+
+## Keyword categories and the codebook
+
+{chr(10).join(t2)}
+
+## Gaps inside the codebook's scope (barriers to care with no full code), ranked
+
+{gl_in or 'None.'}
+
+## Social needs outside the codebook's scope, ranked
+
+The codebook codes barriers to care (Levesque et al. 2013). These AHC and
+PRAPARE domains are not barriers to care in that sense, so their absence is by
+design; they are listed for completeness.
+
+{gl_out or 'None.'}
+
+## Codebook fields that match the hand-check labels
+
+{labels}
+"""
 
 
 def main():

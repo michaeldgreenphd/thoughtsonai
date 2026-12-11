@@ -8,12 +8,12 @@ keyword candidates, not prevalence. Regenerate rather than edit.
 A *candidate* is an interview where a category term appears in a participant
 turn; for access barriers a health-care term must also appear within about 100
 characters (30 for Japanese and Chinese, 60 for Korean). "Health term in same
-turn" is the looser rule, shown for comparison. Strict precision counts hand-checked
+turn" is the looser rule, shown for comparison. **Precision is PROVISIONAL: one model labeller, no human check.** Strict precision counts hand-checked
 hits that state the barrier as experienced or as a present fact; lenient adds
 hits that only imply it (a wish or proposal). Candidate turns outside Q6 are
 among interviews where both the Q6 and Q7 prompts were located.
 
-| Category | Kind | Any hit | Health term in same turn | Candidates (health term nearby) | Per 1,000 | Candidate turns outside Q6 | English strict precision (95% CI, n) | Lenient | Personal share of strict |
+| Category | Kind | Any hit | Health term in same turn | Candidates (health term nearby) | Per 1,000 | Candidate turns outside Q6 | English strict precision (PROVISIONAL) (95% CI, n) | Lenient (PROVISIONAL) | Personal share of strict (PROVISIONAL) |
 |---|---|---|---|---|---|---|---|---|---|
 | Unemployment and job loss | social need | 7,364 | 7,364 | 7,364 | 39.4 | 84% | 0.45 (0.26-0.66, n=20) | 0.60 | 78% |
 | Poverty, low income, debt and cost of living | social need | 4,141 | 4,141 | 4,141 | 22.1 | 66% | 0.35 (0.18-0.57, n=20) | 0.95 | 29% |

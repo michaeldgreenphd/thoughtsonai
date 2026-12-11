@@ -1,0 +1,77 @@
+# Reviewed map from the keyword categories (lexicon.yaml) to the codes in
+# config/codebook.yaml. Read by crosswalk.py.
+#
+# Written by hand by the Claude session that built the keyword map, after
+# reading codebook v1.1 (2026-12-11). It is a judgment, not a test result:
+# check it before using it. crosswalk.py also prints an automatic keyword draft
+# beside it for comparison.
+#
+# fit: full    = the code covers what the category searches for
+#      partial = the code covers part of it (the note says which part)
+# A category with no entry is not covered by any code. `scope` says whether
+# that is a gap inside the codebook's scope (barriers to care, after Levesque
+# et al. 2013) or a social need the codebook does not set out to code.
+
+codebook_version: barriers-codebook-v1.1
+
+map:
+  cost_affordability:
+    - {code: cost_out_of_pocket, fit: full}
+  insurance_coverage:
+    - {code: insurance_or_coverage, fit: full}
+  wait_availability:
+    - {code: wait_or_appointment, fit: full}
+    - {code: service_absent, fit: partial, note: "workforce shortages and missing specialists"}
+    - {code: no_regular_clinician, fit: partial, note: "cannot get taken on as a new patient"}
+  distance_transport:
+    - {code: distance_or_transport, fit: full}
+  time_work_conflict:
+    - {code: hours_or_time_off, fit: full}
+  provider_communication:
+    - {code: dismissed_or_not_believed, fit: partial, note: "dismissed, not believed"}
+    - {code: short_visits_or_poor_communication, fit: partial, note: "rushed visits, nothing explained"}
+  health_literacy_navigation:
+    - {code: understanding_information, fit: full}
+    - {code: not_knowing_where_to_go, fit: partial, note: "navigating the system"}
+  admin_bureaucracy:
+    - {code: insurance_or_coverage, fit: partial, note: "prior authorization and claims only"}
+    - {code: fragmented_or_poor_quality, fit: partial, note: "referrals and coordination only; paperwork itself has no code"}
+  quality_appropriateness:
+    - {code: fragmented_or_poor_quality, fit: full}
+  stigma_shame:
+    - {code: discrimination_or_stigma, fit: partial, note: "stigma"}
+    - {code: privacy_or_embarrassment, fit: partial, note: "embarrassment"}
+  distrust_discrimination:
+    - {code: discrimination_or_stigma, fit: partial, note: "discrimination; distrust after past experience is not named"}
+  language_access:
+    - {code: language_or_culture, fit: full}
+  caregiving:
+    - {code: hours_or_time_off, fit: partial, note: "caregiving that makes a visit impossible; caregiving as a social need is out of scope"}
+
+# categories whose partial codes together cover them fully
+jointly_full: [provider_communication, stigma_shame]
+
+scope:
+  # categories with no full code, and where they sit
+  admin_bureaucracy: in_scope_gap
+  distrust_discrimination: in_scope_gap
+  digital_access: in_scope_gap
+  immigration_status: in_scope_gap
+  disability_access: in_scope_gap
+  caregiving: partly_in_scope
+  food_insecurity: social_need_out_of_scope
+  housing_instability: social_need_out_of_scope
+  utilities: social_need_out_of_scope
+  interpersonal_safety: social_need_out_of_scope
+  financial_strain: social_need_out_of_scope
+  employment: social_need_out_of_scope
+  social_isolation: social_need_out_of_scope
+  low_literacy_education: social_need_out_of_scope
+  incarceration: social_need_out_of_scope
+
+# Codebook fields that match the hand-check labels rather than a category.
+labels:
+  barrier_experienced: "1p (speaker or someone they care for experienced it)"
+  barrier_view: "1g (stated as a present fact about care in general)"
+  no_code: "2 (implied by a wish or proposal, for example that AI should make care cheaper)"
+  primed: "Q6 segmentation: every health keyword turn falls inside the Q6 answer"
