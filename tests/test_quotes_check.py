@@ -94,3 +94,12 @@ def test_quote_type_is_required_and_sets_the_word_limit():
     assert fmt(words(25), "barrier") == [] and any("longer than 25" in p for p in fmt(words(26), "barrier"))
     assert fmt(words(40), "ai_limited_by_real_world") == []
     assert any("longer than 40" in p for p in fmt(words(41), "ai_limited_by_real_world"))
+
+
+def test_quote_must_start_and_end_on_whole_words(data):
+    turn = "I cannot afford treatment."
+    assert not pc.in_turn("I can", turn)  # stops partway through "cannot" and reverses the meaning
+    assert not pc.in_turn("annot afford", turn)  # starts partway through a word
+    assert pc.in_turn("I cannot afford", turn) and pc.in_turn("I  cannot\nafford treatment.", turn)
+    cut = " ".join(QUOTE.split()[:-1]) + " " + QUOTE.split()[-1][:3]  # last word cut short
+    assert any("not word for word" in p for p in run(data, {pc.QUOTES: doc(quote=cut)}))

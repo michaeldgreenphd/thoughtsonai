@@ -198,6 +198,12 @@ def quotes_elsewhere(texts: dict[str, str], quotes: list[dict]) -> list[str]:
     return out
 
 
+def in_turn(quote: str, text: str) -> bool:
+    """The quote appears word for word in the turn, starting and ending on whole words (spacing aside)."""
+    q, t = " ".join(quote.split()), " ".join(text.split())
+    return bool(q) and re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", t) is not None
+
+
 def check_quotes(quotes: list[dict], data: Path) -> list[str]:
     """Each listed quote must be word for word in that participant turn, from an interview with no content warning."""
     import pyarrow.parquet as pq
@@ -218,7 +224,7 @@ def check_quotes(quotes: list[dict], data: Path) -> list[str]:
             turn = next((t for t in r["turns"] or [] if t["idx"] == q["turn"]), None)
             if turn is None or turn["role"] != "user":
                 problems.append(f"{where}: turn {q['turn']} of {q['id']} is not a participant turn")
-            elif " ".join(q["quote"].split()) not in " ".join((turn["text"] or "").split()):
+            elif not in_turn(q["quote"], turn["text"] or ""):
                 problems.append(f"{where}: quote is not word for word in turn {q['turn']} of {q['id']}")
     return problems
 
