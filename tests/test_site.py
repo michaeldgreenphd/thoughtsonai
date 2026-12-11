@@ -157,17 +157,19 @@ def data(tmp_path):
     turns = [{"idx": 0, "role": "assistant", "text": "What would you like to change?"},
              {"idx": 1, "role": "user", "text": f"Some words first. {QUOTE}. And then {OTHER}."}]
     path = tmp_path / "interviews.parquet"
-    pq.write_table(pa.Table.from_pylist([{"id": "r1-ok", "content_warnings": [], "turns": turns}]), path)
+    pq.write_table(pa.Table.from_pylist([
+        {"id": "r1-ok", "content_warnings": [], "turns": turns},
+        {"id": "r1-warned", "content_warnings": ["suicide or self-harm"], "turns": turns}]), path)
     return path
 
 
-def run_dir(tmp_path, data, pages):
+def run_dir(tmp_path, data, pages, listed=LISTED):
+    """What `privacy_check.py --dir DIR --against-data DATA` reports for these pages and listed quotes."""
     base = tmp_path / "built"
     base.mkdir(parents=True)
     for name, body in pages.items():
         (base / name).write_text(f"<!doctype html><html><body>{body}</body></html>", encoding="utf-8")
-    files, texts, problems = pc.check_dir(base, LISTED, set())
-    return problems + pc.check_against_data(texts, data, False)
+    return pc.check_dir(base, listed, set(), data)[2]
 
 
 def test_listed_quote_is_allowed_on_the_quotes_page_only(tmp_path, data):
@@ -187,3 +189,17 @@ def test_other_interview_text_fails_anywhere_even_inside_markup(tmp_path, data):
         out = run_dir(tmp_path / name, data, {name: f"<p>{hidden}</p>"})
         assert any(p.startswith(name) and "participant turn" in p for p in out), name
 
+
+
+def test_a_listed_quote_that_fails_its_own_check_is_not_exempt_on_the_site(tmp_path, data):
+    # Listing a quote in docs/quotes.md must not be enough to publish it: the quote has to pass against the data.
+    page = {"quotes.html": f"<blockquote><p>{QUOTE}</p></blockquote>"}
+    for name, bad, why in [("warned", {"id": "r1-warned"}, "content warning"),
+                           ("turn", {"turn": 0}, "not a participant turn"),
+                           ("missing", {"id": "r1-nowhere"}, "not in the data")]:
+        out = run_dir(tmp_path / name, data, page, [{**LISTED[0], **bad}])
+        assert any(p.startswith(pc.QUOTES) and why in p and "no exemption" in p for p in out), (name, out)
+    # the content-warned interview does hold these words, so the page itself is flagged too
+    out = run_dir(tmp_path / "warned2", data, page, [{**LISTED[0], "id": "r1-warned"}])
+    assert any(p.startswith("quotes.html") and "participant turn" in p for p in out)
+    assert run_dir(tmp_path / "good", data, page) == []

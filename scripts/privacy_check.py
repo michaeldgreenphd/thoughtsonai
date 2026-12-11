@@ -40,6 +40,9 @@ Fails (exit 1) when a checked file:
      read as visible text, so markup cannot hide or break a match. The listed
      quotes may appear on the site's quotes page (quotes.html) and nowhere
      else; everything else on that page is checked like any other text.
+     With --against-data, each listed quote is first checked against its
+     interview turn (word for word, no content warning); one that fails is
+     reported and gets no exemption.
 
 Uses only the standard library, plus pyarrow for --against-data.
 """
@@ -223,29 +226,36 @@ def in_turn(quote: str, text: str) -> bool:
     return bool(q) and re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", t) is not None
 
 
-def check_quotes(quotes: list[dict], data: Path) -> list[str]:
-    """Each listed quote must be word for word in that participant turn, from an interview with no content warning."""
+def quote_problems(quotes: list[dict], data: Path) -> dict[int, str]:
+    """What is wrong with each listed quote, keyed by its line in docs/quotes.md. A quote that passes is absent.
+
+    A quote passes when it is word for word in the named participant turn of an interview with no content warning.
+    """
     import pyarrow.parquet as pq
 
     if not quotes:
-        return []
+        return {}
     ids = sorted({q["id"] for q in quotes})
     tbl = pq.read_table(data, columns=["id", "turns", "content_warnings"], filters=[("id", "in", ids)])
     rows = {r["id"]: r for r in tbl.to_pylist()}
-    problems = []
+    bad = {}
     for q in quotes:
-        where, r = f"{QUOTES}:{q['line']}", rows.get(q["id"])
+        r = rows.get(q["id"])
         if r is None:
-            problems.append(f"{where}: interview {q['id']} is not in the data")
+            bad[q["line"]] = f"interview {q['id']} is not in the data"
         elif r["content_warnings"]:
-            problems.append(f"{where}: interview {q['id']} has a content warning and may not be quoted")
+            bad[q["line"]] = f"interview {q['id']} has a content warning and may not be quoted"
         else:
             turn = next((t for t in r["turns"] or [] if t["idx"] == q["turn"]), None)
             if turn is None or turn["role"] != "user":
-                problems.append(f"{where}: turn {q['turn']} of {q['id']} is not a participant turn")
+                bad[q["line"]] = f"turn {q['turn']} of {q['id']} is not a participant turn"
             elif not in_turn(q["quote"], turn["text"] or ""):
-                problems.append(f"{where}: quote is not word for word in turn {q['turn']} of {q['id']}")
-    return problems
+                bad[q["line"]] = f"quote is not word for word in turn {q['turn']} of {q['id']}"
+    return bad
+
+
+def check_quotes(quotes: list[dict], data: Path) -> list[str]:
+    return [f"{QUOTES}:{line}: {why}" for line, why in sorted(quote_problems(quotes, data).items())]
 
 
 def words(text: str) -> list[str]:
@@ -301,18 +311,29 @@ def readable(path: str, raw: bytes) -> bool:
     return Path(path).suffix.lower() in TEXT_SUFFIXES and len(raw) <= 20_000_000 and b"\0" not in raw[:4096]
 
 
-def check_dir(base: Path, quotes: list[dict], allow: set[str]) -> tuple[list[str], dict[str, str], list[str]]:
-    """Files, visible texts and problems for a built folder (--dir), given the quotes listed in docs/quotes.md."""
+def check_dir(base: Path, quotes: list[dict], allow: set[str], data: Path | None = None,
+              show: bool = False) -> tuple[list[str], dict[str, str], list[str]]:
+    """Files, visible texts and problems for a built folder (--dir), given the quotes listed in docs/quotes.md.
+
+    With `data`, each listed quote is first checked against its interview turn. A quote that fails is reported
+    and gets no exemption, so the page that shows it is also caught by the participant-text check.
+    """
+    failed = quote_problems(quotes, data) if data else {}
+    problems = [f"{QUOTES}:{line}: {why}; no exemption on the site" for line, why in sorted(failed.items())]
+    exempt = [q for q in quotes if q["line"] not in failed]
     files = sorted(f.relative_to(base).as_posix() for f in base.rglob("*") if f.is_file())
-    problems, texts = [], {}
+    texts = {}
     for path in files:
         problems += [f"{path}: {why}" for rx, why in FORBIDDEN_PATHS if rx.search(path)]
         raw = (base / path).read_bytes()
         if readable(path, raw):
             text = raw.decode("utf-8", errors="replace")
             problems += check_text(path, text, allow)
-            texts[path] = site_text(path, text, quotes)
-    return files, texts, problems + quotes_elsewhere(texts, quotes)
+            texts[path] = site_text(path, text, exempt)
+    problems += quotes_elsewhere(texts, exempt)
+    if data:
+        problems += check_against_data(texts, data, show)
+    return files, texts, problems
 
 
 def main() -> int:
@@ -329,9 +350,7 @@ def main() -> int:
     allow = allowlisted()
     listed = parse_quotes((ROOT / QUOTES).read_text(encoding="utf-8"))[0] if (ROOT / QUOTES).exists() else []
     if a.dir:
-        files, texts, problems = check_dir(a.dir.resolve(), listed, allow)
-        if a.against_data:  # the quotes themselves are checked against the data where they are listed
-            problems += check_against_data(texts, a.against_data, a.show)
+        files, texts, problems = check_dir(a.dir.resolve(), listed, allow, a.against_data, a.show)
     else:
         mode = "staged" if a.staged else ("diff" if a.diff else "all")
         files = select_files(mode, a.diff)
