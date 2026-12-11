@@ -80,8 +80,10 @@ rather than rewriting history yourself.
 Quotes go only in `docs/quotes.md`, and only after the owner has reviewed them.
 To propose some:
 
-1. Run `python scripts/explore/quote_candidates.py --show`. It writes candidates
-   to the gitignored `scripts/explore/_local/quotes/` and prints them, numbered.
+1. Run `python scripts/explore/quote_candidates.py --show` for barrier quotes,
+   or add `--mode ai_limited` for AI help that runs into a real-world barrier.
+   It writes candidates to the gitignored `scripts/explore/_local/quotes/` and
+   prints them, numbered.
    It skips interviews with a content warning, the sensitive topics listed in
    its docstring, and sentences with names, places, ages or dates. Its screens
    are keyword lists, so read every candidate yourself.
@@ -93,7 +95,9 @@ To propose some:
 
 The privacy check allows participant text in `docs/quotes.md` only for the
 quotes it lists. It checks each one word for word against the named turn,
-rejects quotes over 25 words or from an interview with a content warning, and
+rejects a quote with no type, one over its type's word limit (25 for
+`barrier`, 40 for `ai_limited_by_real_world`) or one from an interview with a
+content warning, and
 fails if a listed quote appears in any other file. It can't judge whether a
 quote is appropriate; that is what the owner's review is for.
 

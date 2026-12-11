@@ -32,9 +32,10 @@ def data(tmp_path):
     return path
 
 
-def doc(quote=QUOTE, iid="r1-ok", turn=1, extra=""):
+def doc(quote=QUOTE, iid="r1-ok", turn=1, extra="", kind="barrier"):
     return (f"# Quotes\n\nIntro text.\n\n> {quote}\n\n"
-            f'Interview `{iid}`, turn {turn}. Category: cost. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.\n{extra}')
+            f'Interview `{iid}`, turn {turn}. Category: cost. Type: {kind}. '
+            f'Source: Anthropic, "Your thoughts on AI", CC BY 4.0.\n{extra}')
 
 
 def run(data, files):
@@ -81,3 +82,15 @@ def test_format_rules_need_no_data():
     assert any("not followed by" in p for p in pc.check_text(pc.QUOTES, no_attr, set()))
     # a blockquote outside docs/quotes.md is not a listed quote
     assert pc.strip_listed_quotes("docs/other.md", doc()) == (doc(), [])
+
+
+def test_quote_type_is_required_and_sets_the_word_limit():
+    def fmt(quote, kind):
+        return pc.check_text(pc.QUOTES, doc(quote=quote, kind=kind), set())
+
+    words = lambda n: " ".join(["word"] * n)
+    assert any("needs 'Type: barrier.'" in p for p in fmt(QUOTE, "opinion"))
+    assert any("needs 'Type: barrier.'" in p for p in pc.check_text(pc.QUOTES, doc().replace(" Type: barrier.", ""), set()))
+    assert fmt(words(25), "barrier") == [] and any("longer than 25" in p for p in fmt(words(26), "barrier"))
+    assert fmt(words(40), "ai_limited_by_real_world") == []
+    assert any("longer than 40" in p for p in fmt(words(41), "ai_limited_by_real_world"))

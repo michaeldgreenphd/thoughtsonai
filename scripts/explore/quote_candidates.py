@@ -2,6 +2,17 @@
 
     python scripts/explore/quote_candidates.py            # writes _local/quotes/candidates.csv
     python scripts/explore/quote_candidates.py --show     # also prints them, numbered
+    python scripts/explore/quote_candidates.py --mode ai_limited --out _local/quotes/round2_pool.csv
+
+--mode barrier (round 1): one sentence of 25 words or fewer stating a barrier.
+--mode ai_limited (round 2): turns where AI help runs into a real-world barrier.
+A participant turn qualifies when it mentions AI, holds a wait, cost,
+insurance, distance or paperwork candidate (with a health term nearby), and
+has a limiting word (LIMIT below). The quote is up to two adjacent sentences,
+40 words or fewer, holding the barrier term, a health term and a limiting
+word. Q4 turns ("AI made something worse") rank first, then Q3 ("made
+something better"); the question is found from the interviewer's wording.
+The script prints how many turns pass each step.
 
 Picks up to 5 single sentences of 25 words or fewer per in-scope barrier category
 (codebook scope in codebook_map.yaml, without immigration status), from English
@@ -87,7 +98,7 @@ DIAGNOSIS = rx(
 AGE_DATE = re.compile(
     r"\byears? old\b|\byear-old\b|\baged\b|\bage of\b|\bmy (?:teens|twenties|thirties|forties|fifties|sixties|"
     r"seventies|eighties|nineties)\b|\b\d0s\b|\b(?:19|20)\d\d\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b\d+/\d+\b|"
-    r"\b(?:i'm|i am|im) \d+\b|\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b|\b(?:january|february|march|"
+    r"\b(?:i['’]m|i am|im) \d+\b|\b(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b|\b(?:january|february|march|"
     r"april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|"
     r"saturday|sunday)\b|\bbirthday\b",
     re.I,
@@ -99,6 +110,7 @@ ALLOW_CAPS = {"I", "I'm", "I've", "I'd", "I'll", "I’m", "I’ve", "I’d", "I�
 FIRST_PERSON = re.compile(r"\b(?:i|i'm|i've|i'd|my|me|we|our|us)\b", re.I)
 WISH = re.compile(r"\b(?:could|would|should|wish|hope|if|imagine|maybe)\b", re.I)
 SENT = re.compile(r"[^.!?\n]+[.!?]*")
+HONORIFIC = re.compile(r"\b(?:dr|mr|mrs|ms|mx|prof|st|mt|jr|sr)\.\s*$", re.I)  # "Dr. Smith" splits into two sentences
 
 
 def sentences(text: str):
@@ -108,15 +120,144 @@ def sentences(text: str):
             yield s
 
 
-def clean_sentence(s: str) -> bool:
-    words = s.split()
-    if not MIN_WORDS <= len(words) <= MAX_WORDS or MARKUP.search(s) or AGE_DATE.search(s):
+def clean_sentence(s: str, max_words: int = MAX_WORDS) -> bool:
+    if not MIN_WORDS <= len(s.split()) <= max_words or MARKUP.search(s) or AGE_DATE.search(s):
         return False
-    for w in words[1:]:  # any capitalized word after the first, outside the allowlist, may be a name
-        w = w.strip(".,!?;:\"'()“”‘’-")
-        if w[:1].isupper() and w not in ALLOW_CAPS:
-            return False
+    if any(HONORIFIC.search(x) for x in sentences(s)):
+        return False
+    for sent in sentences(s):
+        for w in sent.split()[1:]:  # a capitalized word after a sentence's first, outside the allowlist, may be a name
+            w = w.strip(".,!?;:\"'()“”‘’-")
+            if w[:1].isupper() and w not in ALLOW_CAPS:
+                return False
     return True
+
+
+# Round 2 (--mode ai_limited)
+AI_LIMITED_CATS = ["wait_availability", "cost_affordability", "insurance_coverage", "distance_transport",
+                   "admin_bureaucracy"]
+LIMIT = re.compile(r"\b(?:but|still|had to|have to|couldn[’']?t|could not|can[’']?t|cannot|even though|until|"
+                   r"waiting list|wait list|waitlist)\b", re.I)
+Q_ANCHORS = [("Q1", re.compile(r"last thing you used ai", re.I)), ("Q2", re.compile(r"memorable moment", re.I)),
+             ("Q3", re.compile(r"made something better|another time ai made", re.I)),
+             ("Q4", re.compile(r"made something worse|on the flip side", re.I)),
+             ("Q5", re.compile(r"decided not to use ai|not to use ai for", re.I))]
+MAX_WORDS_AI_LIMITED = 40
+QUOTED = ROOT / "docs" / "quotes.md"
+
+
+def question_labels(turns: list[dict], q6, q7, q8) -> dict[int, str]:
+    """Question each participant turn answers: the last interviewer anchor before it (Q1-Q5 from wording, Q6-Q8 from the scan)."""
+    marks, after = [], -1
+    for label, rx in Q_ANCHORS:
+        idx = next((t["idx"] for t in turns if t["role"] == "assistant" and t["idx"] > after and rx.search(t["text"] or "")), None)
+        if idx is not None:
+            marks.append((idx, label))
+            after = idx
+    marks += [(int(v), lab) for v, lab in ((q6, "Q6"), (q7, "Q7"), (q8, "Q8-9")) if pd.notna(v)]
+    marks.sort()
+    out = {}
+    for t in turns:
+        if t["role"] == "user":
+            prior = [lab for i, lab in marks if i < t["idx"]]
+            out[t["idx"]] = prior[-1] if prior else "unknown"
+    return out
+
+
+def windows(text: str):
+    """One sentence, or two adjacent sentences, as exact spans of the turn (whitespace collapsed)."""
+    spans = [(m.start(), m.end()) for m in SENT.finditer(text) if m.group(0).strip()]
+    for i in range(len(spans)):
+        if HONORIFIC.search(text[: spans[i][0]]):
+            continue  # this sentence starts with a name after "Dr." and the like
+        for j in (i, i + 1):
+            if j < len(spans):
+                yield " ".join(text[spans[i][0]:spans[j][1]].split())
+
+
+def ai_limited(a, lx, skip):
+    need = {b: v["requires_health_anchor"] for b, v in lx.barriers.items()}
+    iv = pd.read_parquet(lexscan.OUT / "interviews.parquet", columns=["id", "language", "q6_turn", "q7_turn", "q8_turn"])
+    ht = pd.read_parquet(lexscan.OUT / "hits.parquet")
+    en = set(iv.loc[iv.language == "en", "id"])
+    ht = ht[ht.barrier.isin(AI_LIMITED_CATS) & ht.id.isin(en) & (ht.health_near | ~ht.barrier.map(need))]
+    ht = ht.drop_duplicates(["id", "turn", "barrier"])
+    funnel = {"barrier_turns": ht[["id", "turn"]].drop_duplicates().shape[0]}
+    ht = ht[ht.ai_any_turn]
+    funnel["with_ai_mention"] = ht[["id", "turn"]].drop_duplicates().shape[0]
+    raw = {r["id"]: r for r in pq.read_table(lexscan.RAW, columns=["id", "turns", "content_warnings"],
+                                              filters=[("id", "in", sorted(set(ht.id)))]).to_pylist()}
+    text = {(i, t["idx"]): t["text"] or "" for i, r in raw.items() for t in r["turns"] or [] if t["role"] == "user"}
+    ht = ht[[bool(LIMIT.search(text.get((r.id, r.turn), ""))) for r in ht.itertuples()]]
+    funnel["caught_with_limiting_word"] = ht[["id", "turn"]].drop_duplicates().shape[0]
+    caught_by_cat = ht.groupby("barrier").size().to_dict()
+
+    quoted = set(re.findall(r"^Interview `([^`]+)`", QUOTED.read_text(encoding="utf-8"), flags=re.M)) if QUOTED.exists() else set()
+    drop = {"coder_sample_or_relabel": 0, "already_quoted": 0, "content_warning": 0, "sensitive_topic": 0,
+            "named_diagnosis": 0, "no_clean_quote": 0}
+    qmeta = iv.set_index("id")
+    rng = random.Random(SEED)
+    health, ai_any = lx.health["en"], lx.ai_any["en"]
+    rows, seen = [], set()
+    for r in ht.itertuples():
+        key = (r.id, r.turn)
+        if key in seen:
+            continue
+        rec = raw[r.id]
+        user = [t for t in rec["turns"] or [] if t["role"] == "user"]
+        if r.id in skip:
+            reason = "coder_sample_or_relabel"
+        elif r.id in quoted:
+            reason = "already_quoted"
+        elif rec["content_warnings"]:
+            reason = "content_warning"
+        elif SENSITIVE.search(" ".join(t["text"] or "" for t in user)):
+            reason = "sensitive_topic"
+        elif DIAGNOSIS.search(text[key]):
+            reason = "named_diagnosis"
+        else:
+            reason = None
+        if reason:
+            drop[reason] += 1
+            seen.add(key)
+            continue
+        cats = ht[(ht.id == r.id) & (ht.turn == r.turn)].barrier.tolist()
+        best = None
+        for b in cats:
+            terms = {i for i, t in enumerate(lx.terms) if t[1] == b and t[2] == "en"}
+            for w in windows(text[key]):
+                nw = lexscan.norm(w)
+                if not any(p in terms for p, _, _ in lx.by_lang["en"].finditer(nw)) or not LIMIT.search(w):
+                    continue
+                if (need[b] and not health.search(nw)) or (b == "cost_affordability" and lx.ai_pricing["en"].search(nw)):
+                    continue
+                if any(x in nw for x in lx.exclude.get(b, [])) or not clean_sentence(w, MAX_WORDS_AI_LIMITED):
+                    continue
+                cand = (not ai_any.search(nw), len(w.split()), b, w)
+                best = min(best, cand) if best else cand
+        seen.add(key)
+        if not best:
+            drop["no_clean_quote"] += 1
+            continue
+        m = qmeta.loc[r.id]
+        q = question_labels(sorted(rec["turns"], key=lambda t: t["idx"]), m.q6_turn, m.q7_turn, m.q8_turn).get(r.turn, "unknown")
+        rank = {"Q4": 0, "Q3": 1}.get(q, 2)
+        rows.append({"rank": rank, "ai_in_quote": not best[0], "r": rng.random(), "category": best[2],
+                     "label": lx.barriers[best[2]]["label"], "id": r.id, "turn": int(r.turn), "question": q,
+                     "language": "en", "words": best[1], "quote": best[3]})
+    df = pd.DataFrame(rows).sort_values(["rank", "ai_in_quote", "r"], ascending=[True, False, True])
+    df = df.drop(columns=["rank", "r"]).reset_index(drop=True)
+    df.insert(0, "n", range(1, len(df) + 1))
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(a.out, index=False)
+    funnel.update({f"dropped_{k}": v for k, v in drop.items()})
+    funnel["with_clean_quote"] = len(df)
+    print("turns at each step (English, one count per turn):")
+    for k, v in funnel.items():
+        print(f"  {k}: {v:,}")
+    print("caught turns by category (a turn can hold more than one):", caught_by_cat)
+    print("candidates by question:", df.question.value_counts().to_dict() if len(df) else {})
+    print(f"written to {a.out.resolve().relative_to(ROOT)} (gitignored)")
 
 
 def main():
@@ -124,6 +265,7 @@ def main():
     ap.add_argument("--show", action="store_true", help="print the candidates, numbered (screen only)")
     ap.add_argument("--per", type=int, default=PER_CATEGORY, help="candidates per category (default 5)")
     ap.add_argument("--out", type=Path, default=OUT, help="output CSV; keep it under _local/")
+    ap.add_argument("--mode", choices=["barrier", "ai_limited"], default="barrier")
     a = ap.parse_args()
     if "_local" not in a.out.resolve().parts:
         raise SystemExit("--out must be inside the gitignored _local/ folder")
@@ -136,6 +278,8 @@ def main():
     skip = set((ROOT / "data" / "sample_ids_coder.txt").read_text(encoding="utf-8").split())
     blind = ROOT / "docs" / "sdoh_map" / "relabel" / "precision_relabel_blind.csv"
     skip |= set(pd.read_csv(blind).id)
+    if a.mode == "ai_limited":
+        return ai_limited(a, lx, skip)
 
     ht = pd.read_parquet(lexscan.OUT / "hits.parquet")
     iv = pd.read_parquet(lexscan.OUT / "interviews.parquet", columns=["id", "language"])

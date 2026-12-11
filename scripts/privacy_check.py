@@ -27,8 +27,10 @@ Fails (exit 1) when a checked file:
      Chinese, are not covered: a run of such characters counts as one word.
   7. breaks the quote rules. docs/quotes.md is the only file that may hold
      participant text, and only the quotes it lists: each a one-line
-     blockquote of 25 words or fewer, followed by an "Interview `ID`, turn N"
-     line. Its other lines get check 6 like any file. With --against-data,
+     blockquote followed by an "Interview `ID`, turn N" line that names its
+     type, "Type: barrier." (25 words or fewer) or
+     "Type: ai_limited_by_real_world." (40 words or fewer). Its other lines
+     get check 6 like any file. With --against-data,
      each listed quote must appear word for word in that participant turn,
      from an interview with no content warning. A listed quote that appears in
      any other tracked file also fails. The owner reviews every quote before it
@@ -79,8 +81,9 @@ SHINGLE = 10
 WORD = re.compile(r"[^\W_]+")  # letters and digits; underscores, punctuation and symbols split words
 SELF = {"scripts/privacy_check.py", "tests/test_privacy_check.py"}
 QUOTES = "docs/quotes.md"
-QUOTE_MAX_WORDS = 25
+QUOTE_TYPES = {"barrier": 25, "ai_limited_by_real_world": 40}  # type: most words
 ATTRIBUTION = re.compile(r"^Interview `(?P<id>[^`]+)`, turn (?P<turn>\d+)\b")
+QUOTE_TYPE = re.compile(r"\bType: (?P<type>\w+)\.")
 
 
 def git(*args: str) -> str:
@@ -159,11 +162,13 @@ def parse_quotes(text: str) -> tuple[list[dict], list[str]]:
             continue
         quote = line[1:].strip()
         nxt = next((l for l in lines[i + 1 :] if l.strip()), "")
-        m = ATTRIBUTION.match(nxt)
+        m, t = ATTRIBUTION.match(nxt), QUOTE_TYPE.search(nxt)
         if not m:
             problems.append(f"{QUOTES}:{i + 1}: quote is not followed by an 'Interview `ID`, turn N' line")
-        elif len(quote.split()) > QUOTE_MAX_WORDS:
-            problems.append(f"{QUOTES}:{i + 1}: quote is longer than {QUOTE_MAX_WORDS} words")
+        elif not t or t["type"] not in QUOTE_TYPES:
+            problems.append(f"{QUOTES}:{i + 1}: attribution needs 'Type: barrier.' or 'Type: ai_limited_by_real_world.'")
+        elif len(quote.split()) > QUOTE_TYPES[t["type"]]:
+            problems.append(f"{QUOTES}:{i + 1}: quote is longer than {QUOTE_TYPES[t['type']]} words for its type")
         else:
             quotes.append({"line": i + 1, "quote": quote, "id": m["id"], "turn": int(m["turn"])})
     return quotes, problems
