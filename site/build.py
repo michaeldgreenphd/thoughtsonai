@@ -717,13 +717,52 @@ the citation is.</p>
 {md(DOCS / "medredflag.md")}"""
 
 
+QUOTE_LINE = re.compile(r"^Interview `(?P<id>[^`]+)`, turn (?P<turn>\d+)\. Category: (?P<cat>.+?)\. "
+                        r"Type: (?P<type>\w+)\.")
+QUOTE_TYPES = [("barrier", "Barriers to care",
+                "Each states a barrier to care in one sentence of 25 words or fewer."),
+               ("ai_limited_by_real_world", "AI limited by the real world",
+                "Each shows AI help running into something in the real world, such as a wait, a cost, a rule or "
+                "the system around it. Up to two adjacent sentences, 40 words or fewer.")]
+
+
+def listed_quotes() -> list[dict]:
+    """The quotes in docs/quotes.md: a one-line blockquote, then its attribution line."""
+    lines = (DOCS / "quotes.md").read_text(encoding="utf-8").splitlines()
+    out = []
+    for k, line in enumerate(lines):
+        if line.startswith(">"):
+            m = QUOTE_LINE.match(next((x for x in lines[k + 1:] if x.strip()), ""))
+            if not m:
+                raise SystemExit(f"docs/quotes.md line {k + 1}: quote without a complete attribution line")
+            out.append({"quote": line[1:].strip(), **m.groupdict()})
+    return out
+
+
 def quotes() -> str:
-    return f"""<h1>Quotes</h1>
-<p class="scope">Quotes are coming.</p>
-<p>A short list of interview quotes, each reviewed by the study owner, will appear here. Every quote will be
-word for word from Anthropic's <a href="{DATASET}">Your thoughts on AI</a> release, with its interview ID and
-credit under <a href="{CC_BY}">CC BY 4.0</a>.</p>
-<p>No other page on this site holds interview text.</p>"""
+    listed = listed_quotes()
+    parts = [f"""<h1>Quotes</h1>
+<p class="scope">{len(listed)} quotes from the interviews, each picked and reviewed by the study owner.</p>
+<p>These quotes illustrate what the tables count. They are not a sample, and they say nothing about how common
+a view is. Each is word for word from one participant turn, spelling included, in Anthropic's
+<a href="{DATASET}">Your thoughts on AI</a> release, used under <a href="{CC_BY}">CC BY 4.0</a>. The interview ID
+and turn number point to the exact place in that release.</p>
+<p>Candidates were drawn by {src("scripts/explore/quote_candidates.py")} from English-language interviews and
+screened to leave out interviews with a content warning, sensitive topics, named diagnoses, names, places
+smaller than a country, employers, ages and dates. The screens are keyword lists, so the owner read every
+quote before it was added. An automatic check confirms each quote against its interview turn. No other page
+on this site holds interview text.</p>"""]
+    for key, title, note in QUOTE_TYPES:
+        group = [q for q in listed if q["type"] == key]
+        if not group:
+            continue
+        parts.append(f"<h2>{title}</h2>\n<p>{note}</p>")
+        for q in group:
+            parts.append(
+                f'<figure class="quote"><blockquote><p>{esc(q["quote"])}</p></blockquote>'
+                f'<figcaption>{esc(q["cat"])}. Interview <code>{esc(q["id"])}</code>, turn {q["turn"]}. '
+                f'Source: Anthropic, Your thoughts on AI, CC BY 4.0.</figcaption></figure>')
+    return "\n".join(parts)
 
 
 def contribute() -> str:

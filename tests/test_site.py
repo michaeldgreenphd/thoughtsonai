@@ -128,6 +128,20 @@ def test_built_site_passes_the_privacy_check(site):
     assert problems == [] and set(PAGES) <= set(files)
 
 
+def test_quotes_page_shows_exactly_the_quotes_listed_in_docs_quotes_md(site):
+    page = (site / "quotes.html").read_text(encoding="utf-8")
+    shown = [html.unescape(q) for q in re.findall(r"<blockquote><p>(.*?)</p></blockquote>", page, flags=re.S)]
+    listed = pc.parse_quotes((ROOT / pc.QUOTES).read_text(encoding="utf-8"))[0]
+    assert sorted(shown) == sorted(q["quote"] for q in listed) and len(shown) == len(set(shown))
+    captions = re.findall(r"<figcaption>(.*?)</figcaption>", page, flags=re.S)
+    assert len(captions) == len(listed)
+    for q in listed:
+        assert any(f"<code>{q['id']}</code>, turn {q['turn']}." in c and "CC BY 4.0" in c for c in captions), q["id"]
+    for f in PAGES:  # no other page holds a quote
+        if f != "quotes.html":
+            assert "<blockquote" not in (site / f).read_text(encoding="utf-8"), f
+
+
 # ---- privacy_check.py --dir on a synthetic site (the quote is invented)
 
 QUOTE = "the quiet lighthouse keeper counted every passing ship before dawn each morning"
