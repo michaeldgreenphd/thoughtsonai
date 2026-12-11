@@ -106,3 +106,58 @@ def test_precision_needs_labels_when_model_file_missing(tmp_path):
     report.RELABEL = tmp_path / "relabel"
     report.HIDDEN_LABELS = tmp_path / "missing.csv"
     assert report.precision_table(None)[1] == "none"
+
+
+def test_outside_q6_share_counts_each_turn_once():
+    # one Q6 turn with nine matching terms and one turn outside Q6 with one: 50%, not 10%
+    import pandas as pd
+
+    report = load("report")
+    lx = {"barriers": {"cost_affordability": {"label": "Cost", "kind": "access", "requires_health_anchor": True}}}
+    iv = pd.DataFrame({"id": ["r1-a"], "language": ["en"], "q7_turn": [9],
+                       **{f"user_turns_{s}": [1] for s in ("pre", "q6", "q7", "q8p")},
+                       **{f"health_turns_{s}": [1] for s in ("pre", "q6", "q7", "q8p")}})
+    ht = pd.DataFrame({"id": "r1-a", "barrier": "cost_affordability", "cand": True, "cand_loose": True,
+                       "turn": [5] * 9 + [11], "seg": ["q6"] * 9 + ["q7"], "start": range(10)})
+    wide = pd.DataFrame({"cost_affordability": ["both"]}, index=["r1-a"])
+    row = report.barrier_overall(lx, iv, ht, wide, pd.DataFrame()).iloc[0]
+    assert row.share_turns_outside_q6 == 0.5
+    assert (row.turns_q6, row.turns_q7) == (1, 1)
+
+
+def synthetic_interviews(path, order, group_size):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    rows = [{"id": f"r1-syn{i:02d}", "country": "US", "language": "en", "tags": [], "content_warnings": [],
+             "turns": [{"idx": 0, "role": "assistant", "text": "Thanks for joining."},
+                       {"idx": 1, "role": "user", "text": f"Paying the doctor was hard; I cannot afford it, case {i}."}]}
+            for i in range(30)]
+    pq.write_table(pa.Table.from_pylist([rows[i] for i in order]), path, row_group_size=group_size)
+
+
+def test_same_seed_picks_same_interviews_across_scans(tmp_path, monkeypatch):
+    # The same interviews in a different row order and row-group split stand in for workers
+    # finishing in a different order; a seeded review must still pick the same interviews.
+    import argparse
+    import random
+    import sys
+
+    import pandas as pd
+
+    monkeypatch.setitem(sys.modules, "lexscan", lexscan)  # the worker pool pickles functions by module name
+    picks = []
+    for run, (order, size) in enumerate([(list(range(30)), 7), (random.Random(3).sample(range(30), 30), 4)]):
+        local = tmp_path / f"run{run}"
+        (local / "raw").mkdir(parents=True)
+        monkeypatch.setattr(lexscan, "LOCAL", local)
+        monkeypatch.setattr(lexscan, "RAW", local / "raw" / "interviews.parquet")
+        monkeypatch.setattr(lexscan, "OUT", local / "out")
+        synthetic_interviews(lexscan.RAW, order, size)
+        lexscan.cmd_scan(argparse.Namespace(limit=0, workers=2))
+        review = argparse.Namespace(barrier="cost_affordability", lang="en", n=5, seed=11, width=40, seg="", force=False)
+        lexscan.cmd_review(review)
+        picks.append(list(pd.read_csv(local / "review" / "cost_affordability_en_11.csv").id))
+        with pytest.raises(SystemExit, match="already exists"):
+            lexscan.cmd_review(review)
+    assert len(picks[0]) == 5 and picks[0] == picks[1]

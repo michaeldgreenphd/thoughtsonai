@@ -501,8 +501,12 @@ def cmd_scan(a):
             recs.extend(r)
             hits.extend(h)
             print(f"row group {i}/{n_rg}: {len(recs)} interviews, {len(hits)} hits", flush=True)
-    iv = pd.DataFrame(recs)
+    # imap_unordered returns row groups in the order workers finish; sort so that repeated
+    # scans write identical files and seeded review samples pick the same interviews
+    iv = pd.DataFrame(recs).sort_values("id", kind="stable").reset_index(drop=True)
     ht = pd.DataFrame(hits)
+    if len(ht):
+        ht = ht.sort_values(["id", "turn", "start", "barrier", "term_key"], kind="stable").reset_index(drop=True)
     lx = Lexicon()
     terms = pd.DataFrame(lx.terms, columns=["term_key", "barrier", "lang", "term"])
     suffix = "" if not a.limit else "_sample"
@@ -522,6 +526,13 @@ def cmd_scan(a):
 
 
 def cmd_review(a):
+    rev = LOCAL / "review"
+    stem = f"{a.barrier}_{a.lang}_{a.seed}"
+    if not a.force and ((rev / f"{stem}.csv").exists() or (rev / f"{stem}.txt").exists()):
+        raise SystemExit(
+            f"review/{stem}.csv already exists, and labels in review/labels.txt refer to its item numbers.\n"
+            "Use another --seed, or --force to overwrite it (any labels for it then no longer match)."
+        )
     lx = Lexicon()
     iv = pd.read_parquet(OUT / "interviews.parquet")
     ht = pd.read_parquet(OUT / "hits.parquet")
@@ -542,7 +553,6 @@ def cmd_review(a):
     ids = set(sample.id)
     tbl = pq.read_table(RAW, columns=["id", "turns"], filters=[("id", "in", list(ids))])
     turns = {r["id"]: {t["idx"]: t["text"] for t in r["turns"]} for r in tbl.to_pylist()}
-    rev = LOCAL / "review"
     rev.mkdir(parents=True, exist_ok=True)
     lines = []
     for k, r in enumerate(sample.itertuples(), 1):
@@ -552,10 +562,8 @@ def cmd_review(a):
         snippet = s[lo:r.start] + "[[" + s[r.start:r.end] + "]]" + s[r.end:hi]
         lines.append(f"#{k} [{r.seg}] {term!r}: {snippet}")
     out = "\n".join(lines)
-    (rev / f"{a.barrier}_{a.lang}_{a.seed}.txt").write_text(out, encoding="utf-8")
-    sample.assign(barrier=a.barrier, lang=a.lang, seed=a.seed, k=range(1, n + 1)).to_csv(
-        rev / f"{a.barrier}_{a.lang}_{a.seed}.csv", index=False
-    )
+    (rev / f"{stem}.txt").write_text(out, encoding="utf-8")
+    sample.assign(barrier=a.barrier, lang=a.lang, seed=a.seed, k=range(1, n + 1)).to_csv(rev / f"{stem}.csv", index=False)
     print(f"{len(h)} eligible interviews; showing {n}\n")
     print(out)
 
@@ -673,6 +681,7 @@ def main():
     r.add_argument("--seed", type=int, default=1)
     r.add_argument("--width", type=int, default=160)
     r.add_argument("--seg", default="")
+    r.add_argument("--force", action="store_true", help="overwrite an existing sample for this barrier, language and seed")
     d = sp.add_parser("discover")
     d.add_argument("--lang", default="en")
     d.add_argument("--seed", type=int, default=7)

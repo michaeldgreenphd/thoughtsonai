@@ -16,10 +16,15 @@ Fails (exit 1) when a checked file:
   5. imports a paid model SDK or names a paid model API endpoint, unless the
      file is listed in .github/paid_calls_allowlist.txt (owner approval only);
   6. with --against-data: shares a run of 10 consecutive words with any
-     participant turn in the downloaded interviews. Only the file and line are
-     printed, never the matching words, so the check is safe in public CI logs.
-     (Words are runs of letters and digits; scripts without spaces, such as
-     Japanese and Chinese, are not covered.)
+     participant turn in the downloaded interviews. Words are taken from each
+     file's whole text, not line by line: the text is NFKC-normalized and
+     lowercased, and a word is a run of letters and digits, so line breaks,
+     punctuation and markdown symbols (* _ # > | - and backticks) are ignored.
+     A quote still matches when it is wrapped, bolded or split by a bullet.
+     The same rule is applied to participant turns. Only the file and the line
+     where the run starts are printed, never the matching words, so the check
+     is safe in public CI logs. Scripts without spaces, such as Japanese and
+     Chinese, are not covered: a run of such characters counts as one word.
 
 Uses only the standard library, plus pyarrow for --against-data.
 """
@@ -33,6 +38,7 @@ import json
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +68,7 @@ MAX_CELL = 300
 PAID_IMPORT = re.compile(r"^\s*(?:import|from)\s+(?:anthropic|openai|google\.generativeai|google\.genai|cohere|mistralai)\b", re.M)
 PAID_ENDPOINT = re.compile(r"api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com")
 SHINGLE = 10
-WORD = re.compile(r"\w+")
+WORD = re.compile(r"[^\W_]+")  # letters and digits; underscores, punctuation and symbols split words
 SELF = {"scripts/privacy_check.py", "tests/test_privacy_check.py"}
 
 
@@ -131,10 +137,26 @@ def check_text(path: str, text: str, allow: set[str]) -> list[str]:
     return problems
 
 
+def words(text: str) -> list[str]:
+    """Normalized words: NFKC, lowercase, runs of letters and digits only."""
+    return WORD.findall(unicodedata.normalize("NFKC", text).lower())
+
+
 def shingles(text: str):
-    toks = WORD.findall(text.lower())
+    toks = words(text)
     for i in range(len(toks) - SHINGLE + 1):
         yield " ".join(toks[i : i + SHINGLE])
+
+
+def file_shingles(text: str):
+    """Shingles over a file's whole text, each with the line its first word is on."""
+    toks, lines = [], []
+    for n, line in enumerate(text.splitlines(), 1):
+        for w in words(line):
+            toks.append(w)
+            lines.append(n)
+    for i in range(len(toks) - SHINGLE + 1):
+        yield " ".join(toks[i : i + SHINGLE]), lines[i]
 
 
 def check_against_data(texts: dict[str, str], data: Path, show: bool) -> list[str]:
@@ -142,9 +164,8 @@ def check_against_data(texts: dict[str, str], data: Path, show: bool) -> list[st
 
     where: dict[int, tuple[str, int]] = {}
     for path, text in texts.items():
-        for n, line in enumerate(text.splitlines(), 1):
-            for s in shingles(line):
-                where.setdefault(hash(s), (path, n))
+        for s, n in file_shingles(text):
+            where.setdefault(hash(s), (path, n))
     if not where:
         return []
     hits: dict[tuple[str, int], str] = {}
@@ -160,7 +181,7 @@ def check_against_data(texts: dict[str, str], data: Path, show: bool) -> list[st
                         hits[loc] = s
     out = []
     for (path, n), s in sorted(hits.items()):
-        msg = f"{path}:{n}: shares {SHINGLE} consecutive words with a participant turn"
+        msg = f"{path}:{n}: {SHINGLE} consecutive words starting on this line match a participant turn"
         out.append(msg + (f" [{s}]" if show else ""))
     return out
 
