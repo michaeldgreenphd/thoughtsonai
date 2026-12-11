@@ -266,6 +266,18 @@ def ai_limited(a, lx, skip):
     print("caught turns by category (a turn can hold more than one):", caught_by_cat)
     print("candidates by question:", df.question.value_counts().to_dict() if len(df) else {})
     print(f"written to {a.out.resolve().relative_to(ROOT)} (gitignored)")
+    return df
+
+
+def format_candidates(df: pd.DataFrame) -> str:
+    """Numbered candidates by category, for the screen only (never paste them anywhere)."""
+    lines = []
+    for _, g in df.groupby("category", sort=False):
+        lines.append(f"\n## {g.label.iloc[0]}")
+        for r in g.itertuples():
+            q = f", {r.question}" if "question" in g.columns else ""
+            lines.append(f"{r.n}. [{r.id}, turn {r.turn}{q}] {r.quote}")
+    return "\n".join(lines)
 
 
 def check_out(path: Path) -> Path:
@@ -294,7 +306,10 @@ def main():
     blind = ROOT / "docs" / "sdoh_map" / "relabel" / "precision_relabel_blind.csv"
     skip |= set(pd.read_csv(blind).id)
     if a.mode == "ai_limited":
-        return ai_limited(a, lx, skip)
+        df = ai_limited(a, lx, skip)
+        if a.show:
+            print(format_candidates(df))
+        return
 
     ht = pd.read_parquet(lexscan.OUT / "hits.parquet")
     iv = pd.read_parquet(lexscan.OUT / "interviews.parquet", columns=["id", "language"])
@@ -350,10 +365,7 @@ def main():
     print(f"{len(df)} candidates in {df.category.nunique() if len(df) else 0} of {len(cats)} categories; "
           f"interviews dropped: {dropped}; written to {a.out.resolve().relative_to(ROOT)} (gitignored)")
     if a.show:
-        for b, g in df.groupby("category", sort=False):
-            print(f"\n## {g.label.iloc[0]}")
-            for r in g.itertuples():
-                print(f"{r.n}. [{r.id}, turn {r.turn}] {r.quote}")
+        print(format_candidates(df))
 
 
 if __name__ == "__main__":

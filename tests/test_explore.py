@@ -182,3 +182,17 @@ def test_barrier_sentences_skip_a_name_after_an_honorific():
     got = list(qc.turn_sentences(turn))
     assert not any(s.startswith("Quillfeather") for s in got)
     assert any(s.startswith("The marmalade") for s in got)
+
+
+def test_show_prints_numbered_candidates_in_ai_limited_mode(monkeypatch, capsys):
+    import sys
+
+    import pandas as pd
+
+    qc = load("quote_candidates")
+    fake = pd.DataFrame([{"n": 1, "category": "wait_availability", "label": "Waits", "id": "r1-fake01", "turn": 4,
+                          "question": "Q4", "quote": "An invented line about a marmalade queue."}])
+    monkeypatch.setattr(qc, "ai_limited", lambda a, lx, skip: fake)
+    monkeypatch.setattr(sys, "argv", ["quote_candidates.py", "--mode", "ai_limited", "--show"])
+    qc.main()
+    assert "1. [r1-fake01, turn 4, Q4] An invented line about a marmalade queue." in capsys.readouterr().out
