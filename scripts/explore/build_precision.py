@@ -7,8 +7,8 @@ Reads  scripts/explore/_local/review/labels.txt      (labels typed during review
        scripts/explore/_local/review/<barrier>_<lang>_<seed>.csv (sampled hits)
        scripts/explore/_local/review/<barrier>_<lang>_<seed>.txt (term strings)
        scripts/explore/_local/out/hits.parquet       (final scan)
-Writes docs/sdoh_map/relabel/model_labels_hidden.csv  (the model's labels; do not
-           open before re-labelling)
+Writes scripts/explore/_local/relabel/model_labels_hidden.csv (the model's labels;
+           gitignored, never committed, do not open before re-labelling)
        docs/sdoh_map/relabel/precision_relabel_blind.csv (item, IDs, turn, language,
            category, term, empty label column)
 
@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 REV = HERE / "_local" / "review"
 OUT = HERE / "_local" / "out"
 RELABEL = HERE.parents[1] / "docs" / "sdoh_map" / "relabel"
-HIDDEN = RELABEL / "model_labels_hidden.csv"
+HIDDEN = HERE / "_local" / "relabel" / "model_labels_hidden.csv"  # gitignored
 BLIND = RELABEL / "precision_relabel_blind.csv"
 
 
@@ -76,6 +76,7 @@ def main():
     df.loc[~df.still_candidate, "item"] = 0  # dropped hits are not re-labelled
 
     RELABEL.mkdir(parents=True, exist_ok=True)
+    HIDDEN.parent.mkdir(parents=True, exist_ok=True)
     if BLIND.exists():
         cur = pd.read_csv(BLIND, dtype=str, keep_default_na=False)
         if (cur.get("label", pd.Series(dtype=str)) != "").any():

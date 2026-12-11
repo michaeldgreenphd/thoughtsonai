@@ -17,7 +17,8 @@ Keyword map of all 187,098 public interviews (Anthropic, released December 10,
   already covers them. The codebook itself is untouched.
 - **[changed]** Every precision figure, and every number built on one, is
   marked *provisional*: one model labeller (this Claude session), no human
-  check. My labels moved to `relabel/model_labels_hidden.csv`;
+  check. My labels are out of the repository (in the gitignored
+  `scripts/explore/_local/relabel/`, kept by the owner);
   `relabel/precision_relabel_blind.csv` is ready for a person to re-label
   blind (instructions in `relabel/README.md`). `precision_review.csv` is gone.
 - **[changed]** Figure 4 now highlights the gaps against codebook v1.1 rather

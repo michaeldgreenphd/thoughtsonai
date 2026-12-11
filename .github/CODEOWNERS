@@ -1,0 +1,6 @@
+# Changes to these paths request a review from the repository owner.
+# To make that review required, turn on "Require review from Code Owners"
+# in the branch protection rule for main.
+/.github/                 @michaeldgreenphd
+/config/codebook.yaml     @michaeldgreenphd
+/docs/codebook_v1.md      @michaeldgreenphd

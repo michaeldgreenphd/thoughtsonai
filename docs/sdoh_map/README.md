@@ -12,7 +12,7 @@ appear by ID only.
 | `codebook_gaps.md` | Codebook v1.1 codes against the keyword categories, and the gap list (map in `scripts/explore/codebook_map.yaml`) |
 | `results.md` | All generated tables (regenerate; do not edit) |
 | `sample_comparison_*.md` / `.csv` | Coder sample (2,500) and triple-coded sample (200) against the full set, a health proxy, and each other |
-| `relabel/` | Blind re-label file for the precision sample, the model's hidden labels, and instructions. Precision figures are provisional until a person re-labels |
+| `relabel/` | Blind re-label file for the precision sample and instructions (the model's labels are not in the repository). Precision figures are provisional until a person re-labels |
 | `interview_index.csv.gz` | One row per interview (187,098), IDs and derived fields only |
 | `tables/` | CSV versions of every table |
 | `figures/` | PNG figures |

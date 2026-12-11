@@ -8,7 +8,11 @@ hits without seeing those labels.
 | File | Contents |
 |---|---|
 | `precision_relabel_blind.csv` | 598 items: `item`, `id`, `turn`, `lang`, `category`, `term`, and an empty `label` column. Fill in `label`. |
-| `model_labels_hidden.csv` | The model's labels for the same items. **Do not open it until the re-label is finished.** |
+
+The model's labels for the same items are **not in the repository**. They live
+in `scripts/explore/_local/relabel/model_labels_hidden.csv`, which git ignores;
+the owner keeps the file outside the repository. `report.py` needs that file only to show the provisional
+figures; once every item here is labelled it uses your labels and doesn't need it.
 
 `turn` and `category` are there so you can find the passage and know which
 barrier to judge; neither carries the model's label. Items are grouped by
@@ -30,8 +34,8 @@ with a suicide or self-harm content warning.
 4. When every row is labelled, run `python3 -I scripts/explore/report.py`. It
    switches to your labels, drops the "provisional" marks, and writes
    `docs/sdoh_map/tables/relabel_agreement.csv` (Cohen's kappa against the model
-   on the four labels and on strict yes/no). Agreement is also written while the
-   file is only partly filled.
+   on the four labels and on strict yes/no) when the model's file is present.
+   Agreement is also written while the file is only partly filled.
 
 ## Labels
 

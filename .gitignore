@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[co]
+.pytest_cache/
+.venv/
+
+# Interview data and anything derived from it that holds text: never commit
+*.parquet
+*.jsonl
+*.jsonl.zip
+scripts/explore/_local/
+
+# Local environment
+.env
+.env.*
+.ipynb_checkpoints/

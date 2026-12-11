@@ -4,7 +4,8 @@
 
 Reads  scripts/explore/_local/out/{interviews,hits}.parquet (from lexscan.py scan)
        scripts/explore/lexicon.yaml, scripts/explore/frameworks.yaml
-       docs/sdoh_map/relabel/model_labels_hidden.csv (the model's precision labels)
+       scripts/explore/_local/relabel/model_labels_hidden.csv (the model's precision
+           labels; gitignored, never committed)
        docs/sdoh_map/relabel/precision_relabel_blind.csv (human labels, once filled)
 Writes docs/sdoh_map/tables/*.csv, docs/sdoh_map/figures/*.png,
        docs/sdoh_map/interview_index.csv.gz, docs/sdoh_map/results.md
@@ -16,6 +17,7 @@ text leaves _local/.
 from __future__ import annotations
 
 import math
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -133,6 +135,7 @@ def health_relevance(iv):
 
 
 RELABEL = DOCS / "relabel"
+HIDDEN_LABELS = HERE / "_local" / "relabel" / "model_labels_hidden.csv"  # gitignored, not in the repo
 
 
 def codebook_status(barriers):
@@ -169,20 +172,29 @@ def _kappa(a, b):
 def precision_table(lx):
     """Strict = 1p or 1g; lenient adds 2 (implied); personal = 1p among strict.
 
-    Uses the model's labels (relabel/model_labels_hidden.csv) until every item in
+    Uses the model's labels (HIDDEN_LABELS, in the gitignored _local folder) until every item in
     relabel/precision_relabel_blind.csv has a human label; then uses the human
-    labels. Agreement is written whenever any human label exists.
-    Returns (table, source) where source is "model" or "human".
+    labels, with or without the model's file. Agreement is written whenever any
+    human label exists and the model's file is present.
+    Returns (table, source) where source is "model", "human" or "none".
     """
-    hidden = RELABEL / "model_labels_hidden.csv"
-    if not hidden.exists():
-        return pd.DataFrame(), "none"
-    m = pd.read_csv(hidden, dtype={"model_label": str})
-    m = m[m.still_candidate].copy()
-    m["label"] = m.model_label
-    source = "model"
+    hidden = HIDDEN_LABELS
     blind = RELABEL / "precision_relabel_blind.csv"
-    if blind.exists():
+    if not hidden.exists():
+        # without the model's labels, use the human labels if every item has one
+        if not blind.exists():
+            return pd.DataFrame(), "none"
+        b = pd.read_csv(blind, dtype=str, keep_default_na=False)
+        if (b.label.str.strip() == "").any():
+            return pd.DataFrame(), "none"
+        m = b.rename(columns={"category": "barrier"})
+        source = "human"
+    else:
+        m = pd.read_csv(hidden, dtype={"model_label": str})
+        m = m[m.still_candidate].copy()
+        m["label"] = m.model_label
+        source = "model"
+    if hidden.exists() and blind.exists():
         b = pd.read_csv(blind, dtype=str, keep_default_na=False)
         filled = b[b.label.str.strip() != ""]
         if len(filled):
@@ -541,6 +553,13 @@ def main():
     global CB_STATUS
     CB_STATUS = codebook_status(barriers)
     prec, prec_source = precision_table(lx)
+    if prec_source == "none" and "--allow-missing-labels" not in sys.argv:
+        raise SystemExit(
+            f"Precision labels not found at {HIDDEN_LABELS.relative_to(ROOT)} (gitignored; the model's labels are\n"
+            "not in the repository so the re-label stays blind). Ask the repository owner for the file, or\n"
+            "fill every label in docs/sdoh_map/relabel/precision_relabel_blind.csv. To regenerate the\n"
+            "other outputs without precision columns, rerun with --allow-missing-labels."
+        )
     if len(prec):
         prec.to_csv(TAB / "precision.csv", index=False, float_format="%.3f")
 

@@ -46,7 +46,7 @@ python3 -I scripts/explore/lexscan.py show --items 1-20   # passages for the bli
 | `frameworks.yaml` | Crosswalk of each category to Healthy People 2030, the AHC HRSN screening tool, PRAPARE and Levesque et al. 2013, with citations and verification status |
 | `codebook_map.yaml` | Reviewed map from each category to the codes in `config/codebook.yaml` (v1.1), with fit and scope; a hand judgment |
 | `lexscan.py` | `scan`: segments each interview by question and matches participant turns. `review`: prints a seeded sample of hits in context for a precision check (text stays in `_local/review/`). `discover`: lists words that are over-represented near health terms. `show`: prints the passage for blind re-label items |
-| `build_precision.py` | Reads the model's labels from `_local/review/labels.txt` and writes `docs/sdoh_map/relabel/model_labels_hidden.csv` and the blind file `precision_relabel_blind.csv` (IDs, no text); never overwrites a blind file that holds labels |
+| `build_precision.py` | Reads the model's labels from `_local/review/labels.txt` and writes `_local/relabel/model_labels_hidden.csv` (gitignored, never committed) and the blind file `precision_relabel_blind.csv` (IDs, no text); never overwrites a blind file that holds labels |
 | `report.py` | Writes `docs/sdoh_map/tables/*.csv`, `figures/*.png`, `interview_index.csv.gz` and `results.md` |
 | `crosswalk.py` | Writes `docs/sdoh_map/crosswalk.md` and `codebook_gaps.md` |
 | `compare_sample.py` | Compares a list of interview IDs with the full set, a health proxy, or another ID list; exact tests, Holm-adjusted |

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Privacy check on staged files. Enable once per clone:
+#   git config core.hooksPath .githooks
+exec python3 scripts/privacy_check.py --staged
