@@ -99,8 +99,8 @@ def table(caption: str, cols: list[tuple[str, str]], body: list[list[str]], widt
         f'<div class="table-wrap {width}"><div class="table-scroll" tabindex="0" role="region" '
         f'aria-label="{esc(re.sub("<[^>]+>", "", caption))}"><table><caption><span>{caption}</span></caption>'
         f"<thead><tr>{head}</tr></thead><tbody>{''.join(out)}</tbody></table></div>"
-        '<p class="scroll-hint">This table is wider than the screen. Scroll sideways inside it to see every '
-        "column.</p></div>"
+        '<p class="scroll-hint">This table is wider than the screen. Scroll inside it to see every column and '
+        "row.</p></div>"
     )
 
 
@@ -225,7 +225,7 @@ def md(path: Path, shift: int = 1) -> str:
     out = out.replace("<table>", f'<div class="table-wrap w-40"><div class="table-scroll" tabindex="0" '
                                  f'role="region" aria-label="Table from {rel}"><table>')
     return out.replace("</table>", '</table></div><p class="scroll-hint">This table is wider than the screen. '
-                                   "Scroll sideways inside it to see every column.</p></div>")
+                                   "Scroll inside it to see every column and row.</p></div>")
 
 
 # ---------------------------------------------------------------- pages
@@ -258,7 +258,8 @@ def findings() -> str:
     prec = {r["barrier"]: r for r in rows(TAB / "precision.csv") if r["lang"] == "en"}
     label = {r["barrier"]: r["label"] for r in over}
     scan = f'{src("scripts/explore/lexscan.py")} (keyword scan), {src("scripts/explore/report.py")} (table)'
-    cohort = ("All public interviews, every language; participant turns only. A barrier to care counts only "
+    cohort = ("All public interviews, run from September 29 to October 7, 2026, in every language; participant "
+              "turns only. A barrier to care counts only "
               "when a health-care term sits within about 100 characters of the keyword (30 in Japanese and "
               "Chinese, 60 in Korean). Social needs need no health-care term.")
     s: list[str] = []
