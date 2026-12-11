@@ -1,0 +1,679 @@
+# Barrier and social-need lexicon for "Your thoughts on AI" (Anthropic, CC BY 4.0).
+#
+# Purpose: transparent keyword search, no models. Hits are candidates for human
+# coding, not prevalence estimates.
+#
+# Matching rules (implemented in lexscan.py):
+#   * Only participant turns (role == "user") are searched. Interviewer text is
+#     never searched, because the question 6 prompt itself names healthcare.
+#   * Text is NFKC-normalized and lower-cased; curly apostrophes become "'".
+#   * English terms are applied to every interview (many interviews switch to
+#     English). Terms for another language are applied only when the
+#     interview's `language` field is that language.
+#   * Term syntax:
+#       *        zero or more word characters (suffixes); a leading * also
+#                drops the left word boundary
+#       ..       up to 4 intervening words (spaced scripts) or up to 15
+#                characters (ja, zh)
+#       {name}   a macro from `macros` for the same language (a list of
+#                alternatives written in the same syntax)
+#       re:...   a raw Python regular expression (used sparingly)
+#     A space matches one or more whitespace characters (spaced scripts) or
+#     optional whitespace (ja, zh).
+#   * `exclude_near` (optional, per barrier): plain lower-case strings; a hit
+#     with one of them within the proximity window is dropped (for example
+#     "medicare" next to "hacked", from news of an AI model hacking Medicare).
+#   * A barrier marked `requires_health_anchor: true` counts as a candidate only
+#     when the same participant turn also contains a health-care anchor term
+#     (section `health_anchor`). Raw hits are still reported.
+#
+# Sources for terms. Framework wording comes from the instruments named in
+# frameworks.yaml (AHC HRSN screening tool items, PRAPARE items, Levesque et al.
+# 2013 access dimensions). Non-English terms are author translations written for
+# this file (Claude, December 2026); no native speaker has reviewed them, and
+# official AHC or PRAPARE translations could not be fetched from this session.
+# Version 1 was tightened after hand-checking sampled hits: generic words that
+# mostly matched other meanings were removed or replaced by phrases (the
+# decisions and precision results are in docs/sdoh_map/MORNING.md).
+# `lexscan.py discover` lists distinctive words near health terms; it was not
+# used to add terms in this version.
+
+version: 1
+
+languages:
+  # spaced: whitespace separates words. left/right: add word boundaries.
+  en: {spaced: true,  left: true,  right: true}
+  es: {spaced: true,  left: true,  right: true}
+  pt: {spaced: true,  left: true,  right: true}
+  fr: {spaced: true,  left: true,  right: true}
+  de: {spaced: true,  left: true,  right: true}
+  it: {spaced: true,  left: true,  right: true}
+  id: {spaced: true,  left: true,  right: true}
+  ru: {spaced: true,  left: true,  right: true}
+  tr: {spaced: true,  left: true,  right: true}
+  ko: {spaced: true,  left: false, right: false}
+  ar: {spaced: true,  left: false, right: false}
+  ja: {spaced: false, left: false, right: false}
+  zh: {spaced: false, left: false, right: false}
+
+macros:
+  en:
+    cant: ["can't", "cant", "cannot", "can not", "couldn't", "couldnt", "could not", "unable to", "not able to"]
+    neg: ["don't", "dont", "do not", "doesn't", "doesnt", "does not", "didn't", "didnt", "did not", "won't", "wont", "never", "wouldn't", "wouldnt"]
+    kin: ["mom", "mother", "mum", "dad", "father", "parent*", "son", "daughter", "child*", "kid*", "husband", "wife", "partner", "spouse", "grand*", "brother", "sister", "family", "relative*", "in-law*", "aunt", "uncle"]
+    poss: ["my", "our", "his", "her", "their", "a"]
+    doc: ["doctor*", "dr", "physician*", "gp*", "nurse*", "specialist*", "surgeon*", "psychiatrist*", "therapist*", "dentist*", "hospital*", "clinic*", "the system", "the healthcare", "the health care", "the medical", "medicine", "healthcare", "health care"]
+    results: ["diagnosis", "diagnoses", "results", "lab*", "test*", "blood work", "bloodwork", "blood test*", "report*", "scan*", "mri", "x-ray*", "xray*", "prescription*", "medication*", "symptoms", "condition", "treatment*", "biopsy"]
+    lang: ["the language", "english", "spanish", "french", "german", "italian", "japanese", "korean", "chinese", "mandarin", "portuguese", "dutch", "arabic", "russian", "the local language", "their language", "my language"]
+    durations: ["hours", "days", "weeks", "months", "years"]
+    hc: ["health care", "healthcare", "health system", "health insurance", "insurance", "hospital*", "medical", "doctor*", "clinic*", "nhs", "patient", "patients", "gp"]
+  es:
+    noafford: ["no puedo pagar*", "no podía pagar*", "no pude pagar*", "no podemos pagar*", "no pueden pagar*", "no puede pagar*", "no me alcanza", "no les alcanza", "no nos alcanza", "no alcanza", "no tengo dinero", "no tienen dinero", "no tengo plata", "sin dinero", "falta de dinero"]
+    kin: ["madre", "padre", "mamá", "papá", "hijo*", "hija*", "abuel*", "espos*", "pareja", "familia", "herman*"]
+    hc: ["salud", "sanidad", "sanitari*", "hospital*", "médic*", "clínica*", "seguro médico", "eps", "imss"]
+  pt:
+    noafford: ["não consigo pagar", "não conseguia pagar", "não consegue pagar", "não conseguem pagar", "não posso pagar", "não pode pagar", "não tenho dinheiro", "não tinha dinheiro", "sem dinheiro", "falta de dinheiro"]
+    kin: ["mãe", "pai", "filho*", "filha*", "avó", "avô", "avós", "marido", "esposa", "família", "irmã*", "irmão*"]
+    hc: ["saúde", "sus", "hospita*", "médic*", "plano de saúde", "convênio*", "clínica*"]
+  fr:
+    hc: ["santé", "hôpita*", "médic*", "sécu", "mutuelle*", "soins", "médecin*"]
+  de:
+    hc: ["gesundheit*", "krankenhaus*", "kranken*", "ärzt*", "arzt*", "klinik*", "medizin*", "praxis"]
+  it:
+    hc: ["sanità", "sanitari*", "ospedal*", "medic*", "asl", "ssn"]
+
+question_anchors:
+  # These lists hold words and short fragments of Anthropic's scripted
+  # interviewer questions (the Q6 and Q7 prompts, and the company name the Q8
+  # prompt uses), in about 30 languages. They are used only to find where Q6
+  # and Q7 start in each transcript. They come from interviewer turns and
+  # contain no participant text.
+  #
+  # Segmenting a transcript by question. Patterns are matched against
+  # interviewer turns only, with every language's words pooled, because the
+  # interview language field does not always match the language spoken.
+  # Q6 start: first interviewer turn (after the greeting) that names at least two
+  # of {school, health, government} and contains a "change" word.
+  q6_school: ["school*", "education", "escuela*", "educación", "escola*", "educação", "学校", "教育", "école*", "éducation", "schule*", "bildung", "학교", "교육", "scuola", "istruzione", "школ*", "образовани*", "учёб*", "учеб*", "學校", "sekolah", "pendidikan", "التعليم", "المدرسة", "المدارس", "okul*", "eğitim*", "trường học", "giáo dục", "โรงเรียน", "การศึกษา", "مدرسه", "آموزش", "освіт*", "szkoł*", "szkoła", "edukacj*", "स्कूल", "शिक्षा", "padhai", "padhaai", "padhaai-likhai", "onderwijs", "scholen", "škol*", "školství", "vzdělávání", "școal*", "școli", "educație", "educația", "învățământ*", "בית ספר", "בתי ספר", "חינוך", "স্কুল", "শিক্ষা", "سکول", "اسکول", "تعلیم"]
+  q6_gov: ["government*", "gobierno*", "governo*", "行政", "政府", "役所", "gouvernement*", "administration*", "regierung*", "verwaltung*", "behörde*", "staat*", "정부", "행정", "pubblica amministrazione", "istituzioni", "государств*", "правительств*", "власт*", "госуслуг*", "pemerintah*", "الحكومة", "حكومة", "الحكومي*", "devlet*", "hükümet*", "kamu", "chính phủ", "chính quyền", "nhà nước", "รัฐบาล", "ภาครัฐ", "ราชการ", "دولت", "حکومت", "держав*", "уряд*", "rząd*", "administracj*", "państw*", "urzęd*", "सरकार", "sarkar*", "sarkaar*", "overheid", "regering", "vlád*", "úřad*", "státní správ*", "guvern*", "administrați*", "ממשלה", "הממשלה", "সরকার", "حکومت"]
+  q6_health: ["healthcare", "health care", "health", "salud", "sanidad", "saúde", "医療", "santé", "gesundheit*", "의료", "sanità", "здравоохранени*", "медицин*", "医疗", "醫療", "kesehatan", "الصحة", "sağlık", "y tế", "สาธารณสุข", "سلامت", "zdrowi*", "ochrona zdrowia", "स्वास्थ्य", "swasthya", "sehat", "gezondheidszorg", "zorg", "zdravotnictví", "zdraví", "sănătat*", "בריאות", "স্বাস্থ্য", "صحت"]
+  q6_change: ["*chang*", "cambi*", "mud*", "変え", "変わ", "*änder*", "바꾸", "바꿔", "바뀌", "변화", "измен*", "改变", "改變", "*ubah*", "تغيير", "تغييره", "يغير", "تغير", "değiştir*", "thay đổi", "เปลี่ยน", "تغییر", "змін*", "zmieni*", "बदल*", "badal*", "verander*", "změn*", "schimb*", "לשנות", "ישנה", "שינוי", "পরিবর্তন", "বদল", "تبدیل", "بدل", "يغيره", "تغييرها"]
+  # Q7 start: first interviewer turn after Q6 that matches q7_negchange, or that
+  # has a "conversely" marker plus a q6_change word.
+  q7_negchange: ["wouldn't want ai to change", "would not want ai to change", "wouldn't want it to change", "don't want ai to change", "not want ai to change", "wouldn't want ai to touch", "no te gustaría que la ia", "no quisieras que la ia", "no quieres que la ia", "no le gustaría que la ia", "não gostaria que a ia", "não quer que a ia", "não queria que a ia", "変えてほしくない", "変えて欲しくない", "変わってほしくない", "変えてほしくないと", "ne voudriez pas que l'ia", "ne voudrais pas que l'ia", "ne voudrais pas voir l'ia", "ne voudriez pas voir l'ia", "nicht möchten, dass ki", "nicht möchtest, dass ki", "nicht verändern sollte", "nicht verändert werden", "바꾸지 않았으면", "바뀌지 않았으면", "바꾸지 말았으면", "non vorresti che l'ia", "non vorrebbe che l'ia", "не хотели, чтобы ии", "не хотели бы, чтобы ии", "не хотели, чтобы", "не хотел бы, чтобы", "не хотіли, щоб", "不希望 ai", "不希望ai", "不想让 ai", "不想讓 ai", "不想让ai", "不希望人工智能", "tidak ingin ai", "tidak ingin diubah", "tidak mau ai", "لا تريد أن يغير", "لا تريد أن يغيّر", "لا تريدين أن", "لا تود أن", "لا تريد أن يغيره", "değiştirmesini istemediğiniz", "değiştirmesini istemediğin", "không muốn ai thay đổi", "ไม่อยากให้ ai", "ไม่อยากให้ai", "نخواهید هوش مصنوعی", "nie chciałbyś, żeby ai", "nie chciałabyś, żeby ai", "nie chciałbyś, żeby", "नहीं चाहेंगे कि ai", "nahi chahenge", "nahin chahenge", "nahi chahte", "لا تريد للذكاء", "لا تود أن", "ما بتحب", "niet wilt dat ai", "niet zou willen", "nechtěl", "nechtěla", "nu ai vrea", "nu ați vrea", "לא היית רוצה", "চান না", "نہیں چاہیں گے"]
+  q7_conversely: ["conversely", "on the flip side", "al contrario", "por el contrario", "ao contrário", "por outro lado", "逆に", "à l'inverse", "inversement", "umgekehrt", "반대로", "наоборот", "反过来", "反過來", "sebaliknya", "في المقابل", "بالمقابل", "على العكس", "tersinden", "ngược lại", "ในทางกลับกัน", "برعکس", "навпаки", "odwrotnie", "उलट", "विपरीत", "ulta", "بالعكس", "وبالعكس", "omgekeerd", "andersom", "naopak", "invers", "dimpotrivă", "pe de altă parte", "מצד שני", "להפך", "উল্টো", "অন্যদিকে", "اس کے برعکس", "دوسری طرف"]
+  # Q8 start: first interviewer turn after Q6 (and after Q7 when found) that names
+  # the company.
+  q8_company: ["anthropic", "앤트로픽", "アンソロピック", "антропик", "أنثروبيك", "anthropik"]
+
+health_anchor:
+  # Health-care context. A barrier term counts as anchored when one of these
+  # appears in the same participant turn. `mental` terms are also anchors; they
+  # are listed separately so the index can report mental health care context.
+  general:
+    en: ["doctor*", "dr", "physician*", "gp", "gps", "hospital*", "clinic*", "nurse*", "medical", "medic*", "medicine*", "medication*", "meds", "prescription*", "pharmac*", "healthcare", "health care", "health system*", "health service*", "health insurance", "health center*", "health centre*", "public health", "nhs", "patient", "patients", "diagnosis", "diagnoses", "diagnosed", "treatment*", "surgery", "surgeon*", "specialist*", "emergency room", "er visit*", "a&e", "urgent care", "dentist*", "dental", "appointment with", "doctor's appointment", "medical appointment", "checkup*", "check-up*", "symptom*", "illness*", "disease*", "chronic", "cancer", "diabet*", "insulin"]
+    es: ["médic*", "medic*", "doctor*", "hospital*", "clínica*", "clinica*", "enfermer*", "salud", "sanidad", "sanitari*", "medicament*", "receta*", "tratamiento médico*", "tratamientos", "diagnóstic*", "diagnostic*", "paciente*", "consulta médica", "cita médica", "especialista*", "urgencias", "emergencias", "farmacia*", "eps", "imss", "issste", "isapre*", "fonasa", "obra social", "obras sociales", "enfermedad*", "síntoma*", "sintoma*", "cáncer", "diabet*", "cirugía"]
+    pt: ["médic*", "medic*", "doutor*", "hospita*", "clínica*", "clinica*", "saúde", "sus", "remédio*", "remedio*", "medicament*", "tratamento médico", "tratamentos médicos", "paciente*", "enfermei*", "plano de saúde", "convênio", "consulta médica", "consultas médicas", "diagnóstic*", "diagnostic*", "pronto-socorro", "pronto socorro", "upa", "posto de saúde", "ubs", "farmácia*", "doença*", "sintoma*", "câncer", "diabet*", "cirurgia*", "exames médicos", "exame de sangue"]
+    fr: ["médecin*", "docteur*", "hôpita*", "hopita*", "clinique*", "médica*", "medica*", "médical*", "medical*", "santé", "soins", "traitement médical", "traitements médicaux", "patient", "patients", "infirmi*", "mutuelle*", "sécu", "sécurité sociale", "assurance maladie", "diagnosti*", "urgences", "ordonnance*", "pharmac*", "généraliste*", "spécialiste*", "maladie*", "symptôme*", "cancer", "diabèt*", "chirurgi*"]
+    de: ["*arzt", "*arztes", "*ärzte", "*ärztin", "*ärztinnen", "*arztpraxis", "arzt*", "ärzt*", "krankenhaus*", "krankenhäuser*", "klinik*", "medizin*", "medikament*", "behandlung*", "patient*", "krankenversicherung*", "krankenkasse*", "gesundheitswesen*", "gesundheitssystem*", "diagnose*", "notaufnahme", "krankenschwester*", "pflegekr*", "pfleger*", "apothek*", "krankheit*", "symptom*", "krebs", "diabet*", "facharzt*", "hausarzt*"]
+    it: ["medic*", "dottor*", "ospedal*", "clinic*", "sanità", "sanitari*", "salute", "farmac*", "cure", "pazient*", "infermier*", "diagnos*", "pronto soccorso", "visita medica", "specialist*", "ssn", "asl", "mutua", "malatti*", "sintom*", "cancro", "tumore", "diabet*"]
+    ja: ["医者", "医師", "病院", "医療", "クリニック", "診療", "診察", "治療", "薬", "処方", "患者", "看護", "健康保険", "診断", "通院", "入院", "手術", "救急", "歯医者", "専門医", "症状", "病気", "がん", "糖尿病"]
+    ko: ["re:의사(?!소통|결정|표현|를 결정|를 표현)", "병원", "의료", "진료", "치료", "약국", "약값", "처방", "환자", "간호", "건강보험", "진단", "응급실", "수술", "전문의", "질병", "증상", "암 ", "당뇨"]
+    zh: ["医生", "醫生", "医院", "醫院", "医疗", "醫療", "看病", "治疗", "治療", "药", "藥", "处方", "處方", "患者", "病人", "护士", "護士", "医保", "醫保", "诊断", "診斷", "挂号", "掛號", "门诊", "門診", "住院", "手术", "手術", "急诊", "急診", "疾病", "症状", "症狀", "癌", "糖尿病"]
+    ru: ["врач*", "доктор*", "больниц*", "поликлиник*", "клиник*", "медицин*", "медик*", "лечени*", "лекарств*", "рецепт*", "пациент*", "медсестр*", "здравоохранени*", "омс", "полис*", "диагноз*", "скорая", "скорую", "болезн*", "симптом*", "рак", "диабет*"]
+    id: ["dokter", "rumah sakit", "rs", "puskesmas", "klinik", "medis", "kesehatan", "obat", "resep", "pengobatan", "perawatan", "pasien", "perawat", "bpjs", "diagnosis", "diagnosa", "igd", "berobat", "penyakit", "gejala", "kanker", "diabetes"]
+    ar: ["طبيب", "الطبيب", "أطباء", "الأطباء", "مستشفى", "المستشفى", "مستشفيات", "المستشفيات", "عيادة", "العيادة", "الطبية", "طبية", "الرعاية الصحية", "الصحة", "صحي", "الصحي", "دواء", "الدواء", "أدوية", "الأدوية", "العلاج", "علاج", "المريض", "مريض", "المرضى", "مرضى", "ممرض", "التأمين الصحي", "تأمين صحي", "تشخيص", "التشخيص", "الطوارئ", "مرض", "المرض", "أعراض", "سرطان", "السكري"]
+    tr: ["doktor*", "hekim*", "hastane*", "klinik*", "sağlık*", "tıbbi", "tıp", "ilaç*", "reçete*", "tedavi*", "hasta*", "hemşire*", "sgk", "teşhis*", "acil servis*", "muayene*", "hastalık*", "belirti*", "kanser*", "diyabet*", "ameliyat*"]
+  mental:
+    en: ["therap*", "psychiatr*", "psycholog*", "counsel*", "mental health"]
+    es: ["psicólog*", "psicolog*", "psiquiatr*", "terapia*", "terapeuta*", "salud mental"]
+    pt: ["psicólog*", "psicolog*", "psiquiatr*", "terapia*", "terapeuta*", "saúde mental"]
+    fr: ["psycholog*", "psychiatr*", "thérap*", "psy", "santé mentale"]
+    de: ["psycholog*", "psychiat*", "therap*", "psychotherap*", "psychische gesundheit"]
+    it: ["psicolog*", "psichiatr*", "terapi*", "terapeut*", "salute mentale"]
+    ja: ["カウンセリング", "精神科", "心療内科", "カウンセラー", "メンタルヘルス"]
+    ko: ["정신과", "심리상담", "심리 상담", "상담사", "정신건강", "정신 건강"]
+    zh: ["心理咨询", "心理諮詢", "精神科", "心理医生", "心理醫生", "心理治疗", "心理治療", "心理健康"]
+    ru: ["психолог*", "психиатр*", "психотерап*", "терапевт*", "психическ* здоров*"]
+    id: ["psikolog", "psikiater", "terapi", "konseling", "kesehatan mental"]
+    ar: ["طبيب نفسي", "معالج نفسي", "الطبيب النفسي", "العلاج النفسي", "الصحة النفسية"]
+    tr: ["psikolog*", "psikiyatr*", "terapi*", "terapist*", "ruh sağlığı"]
+
+context:
+  # Context markers used only to flag noisy terms. They do not change counts.
+  ai_brand: ["claude", "chatgpt", "chat gpt", "gpt*", "gemini", "copilot", "openai", "anthropic", "grok", "deepseek", "perplexity", "midjourney", "llm", "llms"]
+  ai_pricing:
+    en: ["subscription*", "subscrib*", "tokens", "token limit*", "usage limit*", "usage cap*", "message limit*", "rate limit*", "weekly limit*", "free tier", "free version", "paid version", "pro version", "pro plan", "max plan", "plus plan", "paid plan", "free plan", "api", "re:(?<!\\w)\\$\\s?\\d+\\s*(?:a|per|/)\\s*month"]
+    es: ["suscripci*", "suscrib*", "plan pro", "plan max", "versión gratuita", "versión gratis", "versión de pago", "versión pro", "límite* de uso", "límite* de mensajes", "tokens", "mensualidad"]
+    pt: ["assinatura*", "plano pro", "plano max", "versão gratuita", "versão paga", "versão pro", "limite* de uso", "limite* de mensagens", "tokens", "mensalidade"]
+    fr: ["abonnement*", "forfait*", "version gratuite", "version payante", "limite* d'utilisation", "limite* de messages", "tokens"]
+    de: ["abo", "abos", "abonnement*", "kostenlose version", "bezahlversion", "pro-version", "nutzungslimit*", "tokens"]
+    it: ["abbonament*", "versione gratuita", "versione a pagamento", "limiti di utilizzo", "limite di messaggi", "tokens"]
+    ja: ["サブスク", "課金", "有料プラン", "無料プラン", "無料版", "有料版", "利用制限", "使用制限", "トークン", "月額"]
+    ko: ["구독", "유료", "무료 버전", "요금제", "사용량 제한", "사용 제한", "토큰", "구독료"]
+    zh: ["订阅", "訂閱", "会员", "會員", "付费", "付費", "免费版", "免費版", "额度", "額度", "使用限制", "套餐"]
+    ru: ["подписк*", "тариф*", "бесплатн* верси*", "платн* верси*", "лимит*", "токен*"]
+    id: ["langganan", "berlangganan", "versi gratis", "versi berbayar", "limit", "batas penggunaan", "token"]
+    ar: ["اشتراك", "الاشتراك", "النسخة المجانية", "النسخة المدفوعة", "حد الاستخدام", "حدود الاستخدام"]
+    tr: ["abonelik*", "üyelik*", "ücretsiz sürüm*", "ücretli sürüm*", "kullanım limit*", "token*"]
+  ai_any:
+    en: ["ai", "a.i.", "artificial intelligence", "automation", "automated", "robot*", "chatbot*"]
+    es: ["ia", "inteligencia artificial", "automatizaci*"]
+    pt: ["ia", "inteligência artificial", "automação"]
+    fr: ["ia", "intelligence artificielle", "automatisation"]
+    de: ["ki", "künstliche intelligenz", "automatisierung"]
+    it: ["ia", "intelligenza artificiale", "automazione"]
+    ja: ["人工知能", "自動化"]
+    ko: ["인공지능", "자동화"]
+    zh: ["人工智能", "自动化", "自動化"]
+    ru: ["ии", "искусственн* интеллект*", "автоматизац*"]
+    id: ["kecerdasan buatan", "otomatisasi"]
+    ar: ["الذكاء الاصطناعي"]
+    tr: ["yapay zeka", "yapay zekâ", "otomasyon"]
+
+barriers:
+  # Each barrier id is a framework-derived category; frameworks.yaml maps it to
+  # Healthy People 2030, the AHC HRSN screening tool, PRAPARE and Levesque.
+
+  cost_affordability:
+    label: Cost of care, medicines or insurance premiums
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 affordability / ability to pay; PRAPARE material security (medicine or any health care); AHC supplemental financial strain item names medical care"
+    exclude_near: ["subscription", "token", "usage limit", "pro plan", "max plan", "claude pro"]
+    terms:
+      en: ["afford*", "unaffordable", "expensive", "overpriced", "pricey", "too costly", "costly", "price*", "out of pocket", "out-of-pocket", "copay*", "co-pay*", "deductible*", "medical bill*", "hospital bill*", "medical debt", "bankrupt*", "{cant} pay", "no money", "{cant} afford", "cheap*", "free healthcare", "free health care", "cost", "costs", "costly", "costing"]
+      es: ["re:(?<!\\w)(?:muy|demasiado|tan|bastante|super|súper|carísim\\w*)\\s+car[oa]s?(?!\\w)", "carísim*", "costos[oa]s?", "costos[oa]*", "alto* costo*", "costo*", "coste*", "precio*", "{noafford}", "copago*", "de mi bolsillo", "de su bolsillo", "de nuestro bolsillo", "deuda* médica*", "no (me|se|nos) lo puedo permitir", "costear", "inaccesible*", "asequible*", "económicamente"]
+      pt: ["re:(?<!\\w)(?:muito|tão|bem|caríssim\\w*)\\s+car[oa]s?(?!\\w)", "caríssim*", "custo*", "custos[oa]*", "preço*", "{noafford}", "coparticipaç*", "do meu bolso", "do próprio bolso", "acessíve*", "inacessíve*", "pagar caro"]
+      fr: ["trop cher*", "très cher*", "cher", "chère", "chers", "chères", "coût*", "coûteu*", "prix", "les moyens", "dépassement* d'honoraires", "reste à charge", "frais", "abordable*", "inabordable*", "ruin*", "payer", "pas d'argent", "sans argent"]
+      de: ["teuer*", "kostspielig*", "zuzahlung*", "selbst zahlen", "privat zahlen", "eigenanteil*", "erschwinglich*", "unbezahlbar*", "igel", "kein geld", "nicht leisten", "nicht bezahlen", "nicht bezahlbar"]
+      it: ["costos*", "costo", "costi", "costa", "prezz*", "pagare", "ticket", "a pagamento", "privatamente", "carissim*", "troppo car*", "non ho soldi", "senza soldi", "non posso permettermi", "non possono permettersi", "spese mediche", "spese sanitarie"]
+      ja: ["高額", "医療費", "費用", "払え", "支払", "自己負担", "治療費", "薬代", "料金", "値段", "経済的", "お金がない", "お金がかかる", "お金が払え"]
+      ko: ["비싸", "비용", "돈 때문", "병원비", "진료비", "치료비", "의료비", "약값", "경제적", "감당", "돈이 없", "돈이 많이 들", "비용 부담", "경제적 부담"]
+      zh: ["贵", "貴", "费用", "費用", "花钱", "花錢", "看不起病", "看病贵", "看病貴", "医药费", "醫藥費", "付不起", "买不起", "買不起", "昂贵", "昂貴", "没钱", "沒錢", "花很多钱", "经济负担", "經濟負擔"]
+      ru: ["дорого", "дороговизн*", "дорогостоящ*", "дорогие", "дорогое", "стоимост*", "платн*", "заплатить", "оплат*", "не по карману", "не могу позволить", "не можем позволить", "не могут позволить", "нет денег", "денег нет", "не хватает денег"]
+      id: ["mahal", "biaya", "tidak mampu", "tak mampu", "tidak sanggup", "terjangkau", "ongkos", "tarif", "tidak punya uang", "tak punya uang", "tidak bisa bayar"]
+      ar: ["مكلف", "مكلفة", "باهظ", "باهظة", "غالي", "غالية", "التكلفة", "تكلفة", "تكاليف", "التكاليف", "الأسعار", "أسعار", "فلوس", "لا أستطيع دفع", "لا يستطيع دفع", "لا يستطيعون دفع", "القدرة على الدفع"]
+      tr: ["pahalı*", "masraf*", "maliyet*", "ücret*", "parasız", "ödeyemi*", "karşılayamı*", "uygun fiyat*", "cepten", "özel hastane*", "param yok", "parası yok", "paramız yok"]
+
+  insurance_coverage:
+    label: Health insurance coverage, denials and authorizations
+    kind: access
+    requires_health_anchor: true
+    source: "PRAPARE insurance item; Levesque 2013 affordability; HP2030 Health Care Access and Quality"
+    exclude_near: ["hack", "breach", "sandbox", "escaped", "mythos", "leaked"]
+    terms:
+      en: ["insurance", "insurer*", "insured", "uninsured", "underinsured", "coverage", "covered by", "claim* denied", "denied claim*", "claim denial*", "denial*", "prior auth*", "preauth*", "pre-auth*", "pre-approval", "medicaid", "medicare", "obamacare", "affordable care act", "insurance premium*", "out of network", "out-of-network", "in network", "in-network", "hmo", "ppo"]
+      es: ["seguro médico", "seguros médicos", "seguro de salud", "seguro de gastos médicos", "aseguradora*", "asegurad*", "sin seguro", "cobertura*", "eps", "isapre*", "obra social", "obras sociales", "prepaga*", "imss", "issste", "seguro popular", "seguro social"]
+      pt: ["plano de saúde", "planos de saúde", "convênio*", "seguradora*", "cobertura*", "seguro saúde", "seguro-saúde", "operadora*", "sem plano", "reembols*"]
+      fr: ["assurance maladie", "assurance santé", "sécurité sociale", "sécu", "rembours*", "couverture*", "cmu", "complémentaire santé", "prise en charge", "ma mutuelle", "sa mutuelle", "une mutuelle", "les mutuelles", "la mutuelle"]
+      de: ["krankenversicherung*", "krankenkasse*", "privatversichert*", "gesetzlich versichert*", "kassenpatient*", "privatpatient*", "zwei-klassen*", "zweiklassen*", "gkv", "pkv", "kostenübernahme", "erstatt*", "versicherung*"]
+      it: ["assicurazion*", "mutua", "ssn", "servizio sanitario", "copertura", "rimbors*", "convenzionat*"]
+      ja: ["保険", "保険証", "健康保険", "国民健康保険", "保険適用", "保険外", "自由診療", "保険がきか", "保険が効か"]
+      ko: ["보험", "건강보험", "실비", "실손", "비급여"]
+      zh: ["医保", "醫保", "保险", "保險", "报销", "報銷", "自费", "自費", "健保"]
+      ru: ["страховк*", "страхов*", "полис*", "омс", "дмс", "бесплатн* медицин*"]
+      id: ["bpjs", "asuransi", "jkn", "kis", "tanggungan", "klaim"]
+      ar: ["تأمين", "التأمين", "تأمين صحي", "التأمين الصحي", "شركات التأمين", "تغطية"]
+      tr: ["sigorta*", "sgk", "özel sigorta*", "genel sağlık sigortası", "gss", "katkı payı"]
+
+  wait_availability:
+    label: Waits, appointment availability and workforce shortages
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 availability and accommodation / ability to reach"
+    terms:
+      en: ["waiting list*", "wait list*", "waitlist*", "waiting time*", "wait time*", "long wait*", "wait* .. {durations}", "{durations} to see", "{durations} to get", "{cant} get an appointment", "no appointments", "booked up", "fully booked", "shortage*", "understaffed", "under-staffed", "overworked", "overcrowded", "not enough doctors", "lack of doctors", "too few doctors", "get an appointment with", "get a doctor's appointment", "book an appointment with"]
+      es: ["lista* de espera", "tiempo* de espera", "re:(?<!\\w)esper\\w*\\s+(?:\\w+\\s+){0,3}(?:meses|semanas|horas|años|días|dias)(?!\\w)", "saturad*", "colapsad*", "falta de médicos", "falta de personal", "falta de especialistas", "falta de camas", "conseguir (una )?cita", "conseguir cita", "no hay citas", "hacer fila", "largas filas", "conseguir turno", "sacar turno", "no hay turnos", "demora en la atención", "demoras en la atención"]
+      pt: ["lista* de espera", "tempo* de espera", "re:(?<!\\w)esper\\w*\\s+(?:\\w+\\s+){0,3}(?:meses|semanas|horas|anos|dias)(?!\\w)", "superlotad*", "falta de médicos", "falta de profissionais", "falta de leitos", "marcar consulta", "conseguir consulta", "conseguir uma consulta", "fila", "filas", "demora no atendimento", "demora para conseguir"]
+      fr: ["délai*", "liste* d'attente", "désert* médica*", "manque de médecins", "pénurie*", "saturé*", "débordé*", "engorg*", "doctolib", "temps d'attente", "délais d'attente", "re:(?<!\\w)attend\\w*\\s+(?:\\w+\\s+){0,3}(?:mois|semaines|heures|ans)(?!\\w)", "obtenir un rendez-vous", "avoir un rendez-vous", "pas de rendez-vous", "prendre rendez-vous"]
+      de: ["wartezeit*", "warteliste*", "monatelang", "wochenlang", "ärztemangel", "fachkräftemangel", "personalmangel", "pflegenotstand", "überlastet*", "überfüllt*", "keinen termin", "termin zu bekommen", "termin bekommen", "warten .. monate*", "warten .. wochen", "arzttermin bekommen", "arzttermin zu bekommen", "keinen arzttermin"]
+      it: ["liste d'attesa", "lista d'attesa", "tempi d'attesa", "tempo di attesa", "aspett* .. mesi", "aspett* .. settimane", "aspett* .. anni", "aspett* .. ore", "carenza di medici", "carenza di personale", "mancanza di medici", "sovraffollat*"]
+      ja: ["待ち時間", "待たされ", "予約が取れ", "医師不足", "医者不足", "人手不足", "混雑", "何時間", "何ヶ月", "何か月"]
+      ko: ["의사 부족", "인력 부족", "응급실 뺑뺑이", "뺑뺑이", "의료대란", "의료 대란", "전공의", "진료 거부", "의대 증원", "대기 시간", "대기시간", "오래 기다"]
+      zh: ["排队", "排隊", "等很久", "挂号难", "掛號難", "看病难", "看病難", "床位", "医生不够", "醫生不夠", "人手不足", "一号难求", "一號難求"]
+      ru: ["ожидани*", "запис* к врачу", "талон*", "нехватк*", "не хватает врачей", "очереди к врачу", "очередь к врачу", "очереди в поликлинике", "очереди в больнице", "в очереди", "живая очередь"]
+      id: ["antre*", "antri", "mengantri", "mengantre", "lama menunggu", "daftar tunggu", "kekurangan dokter"]
+      ar: ["الانتظار", "قوائم الانتظار", "طوابير", "طابور", "نقص الأطباء", "نقص في الأطباء", "الازدحام", "مزدحم"]
+      tr: ["mhrs", "kuyruk*", "doktor eksikliği", "kalabalık*", "randevu bulam*", "randevu alam*", "uzun bekleme"]
+
+  distance_transport:
+    label: Distance, rural location and transportation
+    kind: access
+    requires_health_anchor: true
+    source: "AHC core transportation item (lack of reliable transportation kept you from medical appointments); PRAPARE transportation item; Levesque 2013 availability / ability to reach"
+    terms:
+      en: ["far from", "far away", "miles away", "miles from", "km away", "kilometers", "kilometres", "hours away", "hour away", "hour drive", "hours drive", "rural", "remote area*", "remote region*", "remote communit*", "countryside", "village*", "nearest {doc}", "no car", "drive to", "transportation to", "no transportation", "lack of transportation", "access to transportation", "{cant} get to the doctor", "{cant} get to the hospital", "{cant} get to a doctor"]
+      es: ["lejos", "distancia*", "kilómetros", "km", "zona* rural*", "zonas remotas", "rural*", "pueblo*", "desplaz*", "comunidades alejadas", "falta de transporte", "sin transporte"]
+      pt: ["transporte", "longe", "distância*", "quilômetros", "km", "zona rural", "interior", "viajar", "deslocamento*", "cidade pequena", "cidades pequenas"]
+      fr: ["trop loin", "très loin", "loin de chez", "distance*", "kilomètres", "km", "rural*", "campagne"]
+      de: ["weit weg", "entfernung*", "ländlich*", "auf dem land", "kilometer*", "km", "öffentliche verkehrsmittel"]
+      it: ["lontan*", "distanz*", "chilometri", "km", "zone rurali", "piccoli paesi", "paesi piccoli"]
+      ja: ["遠い", "遠く", "距離", "交通", "田舎", "地方", "僻地", "へき地", "離島", "車がない"]
+      ko: ["멀어", "먼 거리", "거리가", "교통", "지방", "시골", "농촌", "의료 사각지대", "지역 의료", "지역의료"]
+      zh: ["远", "遠", "距离", "距離", "交通", "农村", "農村", "偏远", "偏遠", "乡下", "鄉下", "山区", "山區", "基层", "基層"]
+      ru: ["далеко", "расстояни*", "деревн*", "село", "селе", "сельск*", "глубинк*", "райцентр*", "километр*"]
+      id: ["jauh", "jarak", "transportasi", "desa", "pedesaan", "daerah terpencil", "pelosok"]
+      ar: ["بعيد", "بعيدة", "المسافة", "مسافة", "المواصلات", "مواصلات", "النقل", "الريف", "القرى", "المناطق النائية", "القرية"]
+      tr: ["uzak*", "mesafe*", "ulaşım*", "köy*", "kırsal*", "il dışı*", "şehir dışı*"]
+
+  time_work_conflict:
+    label: Time off work, clinic hours and time constraints
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 availability and accommodation (opening hours) / ability to reach; PRAPARE employment"
+    terms:
+      en: ["time off work", "take off work", "take time off", "miss* work", "missing work", "lose a day's pay", "unpaid leave", "sick leave", "{cant} take time off", "{cant} take a day off"]
+      es: ["faltar al trabajo", "pedir permiso", "día libre", "no tengo tiempo", "perder un día", "incapacidad", "baja médica", "licencia médica"]
+      pt: ["faltar ao trabalho", "faltar o trabalho", "dia de folga", "não tenho tempo", "perder um dia", "atestado*"]
+      fr: ["poser un jour", "poser une journée", "congé*", "pas le temps", "arrêt maladie", "arrêt de travail"]
+      de: ["öffnungszeiten", "sprechzeiten", "sprechstunde*", "freinehmen", "frei nehmen", "urlaub nehmen", "keine zeit", "krankschreibung*", "krankgeschrieben"]
+      it: ["permesso dal lavoro", "prendere un permesso", "giorno di ferie", "non ho tempo", "malattia dal lavoro"]
+      ja: ["仕事を休", "休みを取", "時間がない", "診療時間", "受付時間", "有給"]
+      ko: ["휴가", "시간이 없", "연차", "진료시간", "진료 시간"]
+      zh: ["请假", "請假", "没时间", "沒時間"]
+      ru: ["отпроситься", "отгул*", "нет времени", "часы приёма", "часы приема", "больничн*"]
+      id: ["izin kerja", "cuti", "tidak ada waktu", "jam praktek", "jam praktik"]
+      ar: ["إجازة", "ليس لدي وقت", "لا وقت", "أوقات الدوام"]
+      tr: ["izin al*", "vaktim yok", "zamanım yok", "rapor"]
+
+  provider_communication:
+    label: Not listened to, rushed visits, dismissed by clinicians
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 appropriateness and acceptability / ability to engage"
+    terms:
+      en: ["{neg} listen*", "not listening", "wouldn't listen", "brushed off", "brush* me off", "not taken seriously", "{neg} take me seriously", "{neg} take her seriously", "{neg} take him seriously", "take my * seriously", "gaslit", "rushed", "five minute*", "5 minute*", "5-minute*", "ten minute*", "10 minute*", "10-minute*", "15 minute*", "15-minute*", "fifteen minute*", "{neg} explain*", "condescending", "arrogant", "ignored me", "ignored my", "ignoring my", "talked down", "patroniz*", "uncaring", "lack of empathy", "no empathy", "lacked empathy", "lacking empathy", "no compassion", "{neg} believe me", "felt unheard", "not heard", "dismissed me", "dismissed my", "dismissing my", "dismissive doctor*", "medical gaslighting", "gaslit by"]
+      es: ["no (me )?escuch*", "no escuchan", "no te escuchan", "no explic*", "no me explic*", "despach*", "re:(?<!\\w)(?:5|cinco|10|diez|15|quince)\\s+minutos", "poco tiempo", "apurad*", "deshumaniz*", "mal trato", "trato frío", "trato deshumanizado", "maltrat*", "no me (creían|creyeron|creen)", "minimiz*", "falta de empatía", "prepot*", "arrogan*", "en serio"]
+      pt: ["não (me )?escut*", "não ouv*", "não explic*", "re:(?<!\\w)(?:5|cinco|10|dez|15|quinze)\\s+minutos", "mal atendid*", "atendimento ruim", "atendimento péssimo", "atendimento horrível", "atendimento desumano", "atendimento frio", "desumaniz*", "desrespeit*", "a sério", "falta de empatia", "grosso*", "grossa*", "arrogant*", "descaso"]
+      fr: ["pas écout*", "jamais écout*", "ne m'écout*", "pas d'écoute", "explique pas", "n'explique", "expédi*", "re:(?<!\\w)(?:5|cinq|10|dix|15|quinze)\\s+minutes", "condescend*", "méprisant*", "au sérieux", "minimis*", "manque d'empathie", "déshumanis*"]
+      de: ["nicht zuhör*", "nie zuhör*", "hört nicht zu", "hören nicht zu", "nicht ernst genommen", "nicht ernstgenommen", "nicht erklärt", "erklärt nicht", "re:(?<!\\w)(?:5|fünf|10|zehn|15|fünfzehn)\\s+minuten", "abgewimmelt", "abgespeist", "abgetan", "herablassend*", "arrogant*", "fließband*"]
+      it: ["non (mi )?ascolt*", "non spieg*", "re:(?<!\\w)(?:5|cinque|10|dieci|15|quindici)\\s+minuti", "sbrigativ*", "frettolos*", "sul serio", "mancanza di empatia", "arrogan*", "disumanizz*"]
+      ja: ["話を聞いて", "聞いてくれない", "説明不足", "説明がない", "説明してくれない", "3分診療", "三分診療", "冷たい", "相手にされ", "横柄", "上から目線", "共感"]
+      ko: ["설명을 안", "설명 안", "설명이 부족", "3분 진료", "무시", "들어주지 않", "공감", "불친절", "성의 없"]
+      zh: ["不听", "不聽", "不解释", "不解釋", "敷衍", "态度差", "態度差", "态度不好", "態度不好", "冷漠", "三分钟", "三分鐘", "几分钟", "幾分鐘", "不耐烦", "不耐煩", "医患关系", "醫患關係"]
+      ru: ["не слуша*", "не объясня*", "не объяснил*", "отмахива*", "равнодуш*", "хамств*", "хамят", "грубост*", "re:(?<!\\w)(?:5|пять|10|десять|15|пятнадцать)\\s+минут", "всерьёз", "всерьез"]
+      id: ["tidak mendengar*", "tidak menjelaskan", "kurang penjelasan", "re:(?<!\\w)(?:5|lima|10|sepuluh|15)\\s+menit", "terburu-buru", "buru-buru", "cuek", "jutek", "kasar", "judes", "tidak ramah", "empati"]
+      ar: ["لا يستمع", "لا يستمعون", "لا يشرح", "لا يشرحون", "لا يهتم", "الإهمال", "إهمال", "معاملة سيئة", "سوء المعاملة", "خمس دقائق", "عشر دقائق"]
+      tr: ["dinlemi*", "açıklamı*", "ilgilenmi*", "re:(?<!\\w)(?:5|beş|10|on)\\s+dakika", "kaba*", "umursamaz*", "ciddiye almı*"]
+
+  health_literacy_navigation:
+    label: Understanding results and jargon, knowing where to go
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 approachability / ability to perceive and ability to seek; HP2030 Health Care Access and Quality (health literacy)"
+    terms:
+      en: ["jargon", "medical terms", "medical terminology", "terminology", "explain* {poss} {results}", "understand* {poss} {results}", "interpret* {poss} {results}", "decipher*", "make sense of", "{neg} know where to", "where to go", "navigat*", "confus*", "health literacy", "medical literacy", "what the doctor said", "what my doctor said", "hard to understand", "difficult to understand", "{neg} understand {poss} {results}", "{neg} understand what the doctor", "doctor speak", "doctor-speak", "doctorspeak", "medical speak", "medicalese", "layman's terms", "layman terms", "laymen's terms", "plain english", "plain language"]
+      es: ["jerga médica", "términos médicos", "terminología", "no entend*", "entender mis resultados", "entender los resultados", "no sabía a dónde", "no sabía adónde", "no sabía dónde", "navegar", "confus*"]
+      pt: ["termos médicos", "jargão", "não entend*", "entender meus exames", "entender os exames", "entender o diagnóstico", "não sabia onde", "não sabia aonde", "confus*"]
+      fr: ["jargon médical", "termes médicaux", "comprendre mes résultats", "comprendre les résultats", "ne comprends pas", "n'ai pas compris", "pas compris", "ne savais pas où", "s'y retrouver"]
+      de: ["fachbegriff*", "fachsprache", "fachchinesisch", "*latein", "nicht verstanden", "verstehe nicht", "wusste nicht, wohin", "wusste nicht wohin"]
+      it: ["termini medici", "linguaggio medico", "gergo", "non capisco", "non capivo", "non avevo capito", "non sapevo dove", "non sapevo a chi"]
+      ja: ["専門用語", "どこに行けば", "どの科", "何科"]
+      ko: ["전문 용어", "전문용어", "이해하기 어려", "이해가 안", "어느 과", "어디로 가야"]
+      zh: ["专业术语", "專業術語", "看不懂", "听不懂", "聽不懂", "挂哪个科", "掛哪個科"]
+      ru: ["терминолог*", "медицинские термины", "куда идти", "куда обратиться"]
+      id: ["istilah medis", "tidak mengerti", "tidak paham", "kurang paham"]
+      ar: ["مصطلحات طبية", "المصطلحات الطبية", "لم أفهم", "لا أفهم", "صعب الفهم"]
+      tr: ["tıbbi terim*", "anlamadım", "anlayamad*", "nereye gide*"]
+
+  admin_bureaucracy:
+    label: Paperwork, referrals and administrative hurdles in care
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 availability and accommodation (appointment and referral mechanisms); author judgment"
+    terms:
+      en: ["medical paperwork", "insurance paperwork", "hospital paperwork", "paperwork .. {hc}", "{hc} .. paperwork", "bureaucra* .. {hc}", "{hc} .. bureaucra*", "red tape .. {hc}", "{hc} .. red tape", "referral*", "insurance claim*", "claims process", "phone tree", "on hold for", "fax*"]
+      es: ["burocra* .. {hc}", "{hc} .. burocra*", "papeleo .. {hc}", "{hc} .. papeleo", "trámite* .. {hc}", "{hc} .. trámite*", "derivaci*", "autorizaci* .. {hc}", "orden médica"]
+      pt: ["burocra* .. {hc}", "{hc} .. burocra*", "papelada .. {hc}", "{hc} .. papelada", "encaminhamento*", "autorizaç* .. {hc}", "guia* médica*", "regulação"]
+      fr: ["bureaucrat* .. {hc}", "{hc} .. bureaucrat*", "paperasse .. {hc}", "{hc} .. paperasse", "lourdeur* administrative* .. {hc}", "{hc} .. lourdeur* administrative*", "démarches .. {hc}", "{hc} .. démarches"]
+      de: ["bürokrat* .. {hc}", "{hc} .. bürokrat*", "papierkram .. {hc}", "{hc} .. papierkram", "überweisung*", "anträge .. {hc}", "genehmigung* .. {hc}"]
+      it: ["burocra* .. {hc}", "{hc} .. burocra*", "scartoffie", "impegnativa", "pratiche .. {hc}"]
+      ja: ["手続き", "書類", "紹介状", "煩雑"]
+      ko: ["서류", "절차", "의뢰서"]
+      zh: ["手续", "手續", "流程", "繁琐", "繁瑣", "官僚", "文书", "文書", "转诊", "轉診"]
+      ru: ["бюрократ*", "бумажн*", "справк*", "волокит*"]
+      id: ["birokrasi", "administrasi", "berkas", "formulir", "rujukan", "prosedur", "ribet"]
+      ar: ["البيروقراطية", "بيروقراطية", "الأوراق", "المعاملات", "الإجراءات", "إجراءات", "الروتين"]
+      tr: ["bürokrasi*", "evrak*", "sevk*", "prosedür*"]
+
+  quality_appropriateness:
+    label: Misdiagnosis, errors and care that did not fit the need
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 appropriateness / ability to engage; HP2030 Health Care Access and Quality"
+    terms:
+      en: ["misdiagnos*", "wrong diagnosis", "wrongly diagnosed", "missed diagnosis", "undiagnosed", "medical error*", "medical mistake*", "negligen*", "years to get diagnosed", "years to diagnose", "no one could figure", "nobody could figure", "wrong medication", "wrong treatment", "wrong dose", "wrong prescription", "incompetent doctor*", "incompetent physician*"]
+      es: ["diagnóstico* erróneo*", "diagnóstico* equivocado*", "diagnóstico* incorrecto*", "diagnóstico* tardío*", "mal diagnóstic*", "error* médic*", "negligencia*", "mala praxis"]
+      pt: ["diagnóstico* errado*", "diagnóstico* incorreto*", "diagnóstico* tardio*", "erro* médic*", "negligência*", "imperícia"]
+      fr: ["erreur* de diagnostic", "mauvais diagnostic", "diagnostic erroné", "diagnostic tardif", "errance médicale", "errance diagnostique", "erreur* médicale*", "négligence*"]
+      de: ["fehldiagnose*", "falsche diagnose", "falsch diagnostiziert", "behandlungsfehler*", "ärztefehler", "kunstfehler*"]
+      it: ["diagnosi sbagliata", "diagnosi errata", "diagnosi tardiva", "errore* medic*", "errori medici", "malasanità", "negligenz*"]
+      ja: ["誤診", "見落とし", "医療ミス", "医療過誤", "原因不明", "診断がつかな"]
+      ko: ["오진", "의료 사고", "의료사고", "의료 과실", "원인 불명", "원인을 모르"]
+      zh: ["误诊", "誤診", "医疗事故", "醫療事故", "漏诊", "漏診", "查不出"]
+      ru: ["неправильн* диагноз*", "ошибочн* диагноз*", "врачебн* ошибк*", "ошибк* врач*", "халатност*"]
+      id: ["salah diagnosis", "salah diagnosa", "malpraktik", "malpraktek", "kesalahan medis"]
+      ar: ["تشخيص خاطئ", "خطأ طبي", "أخطاء طبية", "الأخطاء الطبية", "إهمال طبي"]
+      tr: ["yanlış teşhis", "yanlış tanı", "hatalı teşhis", "tıbbi hata*", "doktor hatası", "ihmal*"]
+
+  stigma_shame:
+    label: Stigma, shame or fear of being judged when seeking care
+    kind: access
+    requires_health_anchor: true
+    source: "Levesque 2013 acceptability / ability to seek"
+    terms:
+      en: ["stigma*", "ashamed", "embarrass*", "shame*", "judged", "judging", "judgment-free", "judgement-free", "judgment free", "judgement free", "non-judgmental", "nonjudgmental", "non-judgemental", "without judgment", "without judgement", "taboo", "afraid to ask", "scared to ask", "too embarrassed"]
+      es: ["estigma*", "vergüenza", "avergonz*", "juzgad*", "sin juzgar", "sin juicio*", "tabú", "miedo a preguntar"]
+      pt: ["estigma*", "vergonha", "envergonh*", "julgad*", "sem julgamento*", "sem julgar", "tabu"]
+      fr: ["stigmat*", "honte", "gêné*", "jugé*", "sans jugement", "sans me juger", "tabou*"]
+      de: ["stigma*", "scham", "schäm*", "peinlich*", "verurteil*", "ohne urteil", "ohne zu urteilen", "tabu*"]
+      it: ["stigma*", "vergogn*", "imbarazz*", "giudicat*", "senza giudizio", "senza giudicare", "tabù"]
+      ja: ["恥ずかし", "偏見", "人に言えな", "相談しにく", "否定されない", "ジャッジ"]
+      ko: ["부끄러", "창피", "수치심", "편견", "낙인", "판단하지 않"]
+      zh: ["羞耻", "羞恥", "丢人", "丟人", "难以启齿", "難以啟齒", "偏见", "偏見", "污名", "评判", "評判"]
+      ru: ["стыд*", "стесн*", "стигм*", "осужд*", "без осуждения", "табу"]
+      id: ["malu", "stigma", "dihakimi", "menghakimi", "tabu", "aib"]
+      ar: ["وصمة", "العار", "الخجل", "خجل", "محرج", "دون حكم", "دون أحكام"]
+      tr: ["utan*", "damga*", "yargıla*", "yargısız*", "tabu*"]
+
+  distrust_discrimination:
+    label: Distrust of clinicians or the system, discrimination
+    kind: access
+    requires_health_anchor: true
+    source: "HP2030 Social and Community Context (discrimination); Levesque 2013 acceptability / ability to seek"
+    terms:
+      en: ["racis*", "discriminat*", "prejudic*", "sexis*", "misogyn*", "fatphob*", "fat-phob*", "fat shaming", "weight bias", "transphob*", "homophob*", "ableis*", "ageis*", "xenophob*", "{neg} trust {doc}", "lost trust in", "lost faith in", "distrust*", "mistrust*", "{neg} believe me", "{neg} believe her", "{neg} believe him", "treated differently", "treated badly", "treated like", "mistreat*", "because i'm black", "because i am black", "because i'm a woman", "because i am a woman", "because i'm fat", "because i'm trans"]
+      es: ["racis*", "discrimin*", "prejuicio*", "machis*", "gordofob*", "desconfianza", "desconfí*", "no confío", "no confio", "no me creían", "no me creyeron", "maltrat*"]
+      pt: ["racis*", "discrimin*", "preconceito*", "machis*", "gordofob*", "desconfian*", "desconfi*", "não confio", "não acreditavam", "não acreditaram"]
+      fr: ["racis*", "discrimin*", "préjugé*", "sexis*", "grossophob*", "méfian*", "défian*", "pas confiance", "plus confiance", "ne me croyai*", "ne m'ont pas cru*"]
+      de: ["rassis*", "diskrimin*", "vorurteil*", "sexis*", "misstrau*", "kein vertrauen", "vertrauen verloren", "nicht geglaubt", "glaubte mir nicht"]
+      it: ["razzis*", "discrimin*", "pregiudizi*", "sessis*", "sfiducia", "diffiden*", "non mi credevano", "non mi fido", "non mi fidavo"]
+      ja: ["差別", "不信", "信用できな", "信頼できな", "信じてもらえな"]
+      ko: ["차별", "불신", "신뢰할 수 없", "믿을 수 없", "믿어주지"]
+      zh: ["歧视", "歧視", "不信任", "不相信医生", "不相信醫生", "信不过", "信不過", "医闹", "醫鬧"]
+      ru: ["дискриминац*", "расизм*", "предвзят*", "недовери*", "не довер*", "не верю врачам", "не поверил*"]
+      id: ["diskriminasi", "rasis", "tidak percaya dokter", "tidak percaya rumah sakit", "ketidakpercayaan", "dibeda-bedakan", "pilih kasih"]
+      ar: ["تمييز", "التمييز", "عنصرية", "العنصرية", "عدم الثقة", "لا أثق", "فقدت الثقة"]
+      tr: ["ayrımcılık*", "ırkçılık*", "önyargı*", "güvenmiyorum", "güvensizlik*", "güvenemi*"]
+
+  language_access:
+    label: Language barriers and interpreters in care
+    kind: access
+    requires_health_anchor: true
+    source: "PRAPARE language item (limited English proficiency, Weir 2020); author mapping to Levesque acceptability and ability to engage"
+    terms:
+      en: ["language barrier*", "interpreter*", "{neg} speak {lang}", "{cant} speak {lang}", "in my own language", "in my native language", "in my first language", "native language", "mother tongue", "foreign language", "limited english", "english is not my first", "english isn't my first", "first language", "non-native speaker*", "speak the language", "medical interpreter*", "translator at the", "needed a translator", "no translator"]
+      es: ["barrera* del idioma", "barrera* idiomática*", "barrera* lingüística*", "intérprete*", "no hablo", "no habla*", "lengua materna", "lengua* indígena*", "quechua", "guaraní", "náhuatl", "lenguas originarias", "otro idioma", "en su idioma", "en mi idioma", "no hablan español"]
+      pt: ["barreira* de idioma", "barreira* linguística*", "barreira* do idioma", "intérprete*", "não falo", "não fala*", "língua materna", "língua estrangeira", "outro idioma", "no meu idioma", "não falam português"]
+      fr: ["barrière* de la langue", "barrière* linguistique*", "interprète*", "ne parle pas", "ne parlent pas", "langue maternelle", "langue étrangère"]
+      de: ["sprachbarriere*", "dolmetsch*", "kein deutsch", "nicht deutsch", "deutschkenntnisse", "muttersprache", "fremdsprache*"]
+      it: ["barriera linguistica", "barriere linguistiche", "interprete", "interpreti", "mediator* cultural*", "lingua madre", "non parl*", "lingua straniera"]
+      ja: ["言葉の壁", "言語の壁", "通訳", "日本語が話せ", "日本語がわから", "日本語ができな", "母国語", "外国語"]
+      ko: ["언어 장벽", "언어장벽", "통역", "한국어를 못", "한국어를 모르", "모국어", "외국어"]
+      zh: ["语言障碍", "語言障礙", "语言不通", "語言不通", "口译", "口譯", "母语", "母語", "外语", "外語", "方言"]
+      ru: ["языков* барьер*", "переводчик*", "родн* язык*", "не знаю языка", "не говорю на", "иностранн* язык*"]
+      id: ["kendala bahasa", "hambatan bahasa", "penerjemah", "bahasa daerah", "bahasa ibu", "bahasa asing", "tidak bisa bahasa"]
+      ar: ["حاجز اللغة", "الحاجز اللغوي", "عائق اللغة", "مترجم", "لغتي الأم", "اللغة الأم", "لغة أجنبية", "لا أتحدث"]
+      tr: ["dil engeli", "dil bariyeri", "tercüman*", "çevirmen*", "ana dil*", "anadil*", "yabancı dil*", "türkçe bilm*"]
+
+  digital_access:
+    label: Internet, device or digital-skill barriers
+    kind: access
+    requires_health_anchor: true
+    source: "PRAPARE material security (phone); author mapping to Levesque ability to reach and HP2030 Neighborhood and Built Environment"
+    terms:
+      en: ["digital divide", "digital literacy", "digitally excluded", "digital exclusion", "internet access", "access to the internet", "access to internet", "no internet", "without internet", "poor internet", "bad internet", "internet connection", "broadband", "no smartphone", "no phone", "not tech savvy", "not tech-savvy", "tech illiterate", "technologically illiterate", "computer illiterate", "elderly .. technology", "older people .. technology", "elderly .. apps", "older people .. apps", "elderly .. online", "older people .. online", "online only", "patient portal*", "app to book"]
+      es: ["brecha digital", "alfabetización digital", "acceso a internet", "sin internet", "conexión a internet", "mala conexión", "adultos mayores .. tecnología", "personas mayores .. tecnología", "adultos mayores .. internet", "personas mayores .. internet", "adultos mayores .. aplicaciones"]
+      pt: ["exclusão digital", "inclusão digital", "letramento digital", "acesso à internet", "sem internet", "idosos .. tecnologia", "idosos .. internet", "idosos .. aplicativo*", "idosos .. celular"]
+      fr: ["fracture numérique", "illectronisme", "accès à internet", "sans internet", "personnes âgées .. numérique", "personnes âgées .. internet", "dématérialis*"]
+      de: ["digitale kluft", "digitale spaltung", "internetzugang", "kein internet", "ohne internet", "ältere menschen .. technik", "ältere menschen .. internet", "ältere menschen .. digital*", "digitalkompetenz*"]
+      it: ["divario digitale", "alfabetizzazione digitale", "accesso a internet", "senza internet", "anziani .. tecnologia", "anziani .. internet", "anziani .. digitale"]
+      ja: ["デジタルデバイド", "デジタル格差", "ネット環境", "インターネット環境", "高齢者 .. スマホ", "高齢者 .. デジタル"]
+      ko: ["디지털 격차", "디지털 소외", "정보 격차", "인터넷 접근", "키오스크"]
+      zh: ["数字鸿沟", "數位落差", "数字鸿沟", "网络覆盖", "老年人 .. 智能手机", "老年人 .. 网络", "老人 .. 手机"]
+      ru: ["цифров* неравенств*", "цифров* разрыв*", "доступ к интернету", "без интернета", "пожил* .. технолог*", "пожил* .. интернет*"]
+      id: ["kesenjangan digital", "literasi digital", "akses internet", "tidak ada internet", "lansia .. teknologi", "lansia .. internet"]
+      ar: ["الفجوة الرقمية", "محو الأمية الرقمية", "الوصول إلى الإنترنت", "بدون إنترنت"]
+      tr: ["dijital uçurum", "dijital okuryazarlık", "internet erişim*", "internetsiz", "yaşlılar .. teknoloji", "yaşlılar .. internet", "e-devlet"]
+
+  immigration_status:
+    label: Immigration status, visas and fear linked to status
+    kind: access
+    requires_health_anchor: true
+    source: "PRAPARE optional refugee status and migrant or seasonal farmworker items; HP2030 Social and Community Context"
+    terms:
+      en: ["immigra*", "migrant*", "undocumented", "illegal alien*", "deport*", "visa*", "refugee*", "asylum", "green card", "citizenship", "residence permit*", "residency permit*", "work permit*", "ice raid*", "foreigner*", "expat*", "newcomer*"]
+      es: ["inmigra*", "migrant*", "indocumentad*", "sin papeles", "deport*", "visa*", "refugiad*", "asilo", "ciudadanía", "permiso de residencia", "extranjer*", "migración*"]
+      pt: ["imigra*", "migrant*", "sem documentos", "deport*", "visto de residência", "visto de trabalho", "refugiad*", "asilo", "cidadania", "autorização de residência", "estrangeir*"]
+      fr: ["immigr*", "migrant*", "sans-papiers", "sans papiers", "visa*", "réfugié*", "asile", "titre de séjour", "carte de séjour", "préfecture", "étranger*", "naturalis*", "aide médicale d'état"]
+      de: ["einwander*", "migrant*", "migration*", "geflüchtet*", "flüchtling*", "asyl*", "abschieb*", "visum*", "aufenthaltstitel*", "aufenthaltserlaubnis*", "ausländerbehörde*", "ausländer*", "staatsbürgerschaft*", "einbürger*"]
+      it: ["immigra*", "migrant*", "clandestin*", "irregolar*", "espuls*", "rimpatri*", "rifugiat*", "richiedent* asilo", "permesso di soggiorno", "stranier*", "cittadinanza"]
+      ja: ["移民", "外国人", "在留資格", "ビザ", "難民", "入管", "外国籍"]
+      ko: ["이민", "이주민", "이주노동자", "외국인", "비자", "난민", "불법체류", "체류"]
+      zh: ["移民", "签证", "簽證", "难民", "難民", "外国人", "外國人", "绿卡", "綠卡", "户口", "戶口", "户籍", "戶籍"]
+      ru: ["мигрант*", "иммигра*", "эмигра*", "депорт*", "виз*", "беженц*", "гражданств*", "внж", "вид на жительство", "рвп", "иностранц*"]
+      id: ["imigran", "migran", "pengungsi", "visa", "deportasi", "kewarganegaraan", "orang asing", "wna", "tki", "tkw", "pekerja migran"]
+      ar: ["لاجئ", "اللاجئين", "لاجئين", "مهاجر", "المهاجرين", "الهجرة", "تأشيرة", "ترحيل", "الإقامة", "إقامة", "الجنسية", "الأجانب", "أجنبي"]
+      tr: ["göçmen*", "mülteci*", "sığınmacı*", "vize*", "oturma izni", "ikamet*", "yabancı*", "sınır dışı", "vatandaşlık*"]
+
+  caregiving:
+    label: Caregiving duties and child or elder care
+    kind: social_need
+    requires_health_anchor: false
+    source: "PRAPARE material security (child care); AHC supplemental family and community support; author mapping to Levesque ability to reach"
+    terms:
+      en: ["caregiv*", "care giver*", "caring for {poss} {kin}", "care of {poss} {kin}", "take care of {poss} {kin}", "taking care of {poss} {kin}", "look after {poss} {kin}", "looking after {poss} {kin}", "my elderly {kin}", "my aging {kin}", "my ageing {kin}", "my sick {kin}", "my disabled {kin}", "childcare", "child care", "daycare", "day care", "single mother*", "single parent*", "single dad*", "nursing home*", "care home*", "elder care", "eldercare", "home care", "respite", "single mom", "single moms", "single mum", "single mums", "carer", "carers"]
+      es: ["cuidador*", "cuidar a mi {kin}", "cuidar a mis {kin}", "cuidar de mi {kin}", "cuidado de mi {kin}", "cuidado de mis {kin}", "guardería*", "madre soltera", "madres solteras", "padre soltero", "residencia de ancianos", "asilo de ancianos", "geriátrico*"]
+      pt: ["cuidador*", "cuidar da minha {kin}", "cuidar do meu {kin}", "cuidar dos meus {kin}", "cuidar das minhas {kin}", "creche*", "mãe solo", "mãe solteira", "mães solo", "pai solteiro", "casa de repouso", "asilo"]
+      fr: ["aidant*", "proche aidant", "m'occuper de ma", "m'occuper de mon", "m'occuper de mes", "garde d'enfant*", "crèche*", "nounou", "mère célibataire", "maman solo", "parent isolé", "ehpad", "maison de retraite"]
+      de: ["pflegend* angehörig*", "angehörig* pfleg*", "pflege meiner", "pflege meines", "kinderbetreuung", "kita*", "alleinerziehend*", "pflegeheim*", "altenheim*", "pflegegrad*"]
+      it: ["caregiver", "badante*", "assistere mia", "assistere mio", "assistere i miei", "prendermi cura di", "accudire", "asilo nido", "madre single", "mamma single", "genitore single", "rsa", "casa di riposo"]
+      ja: ["介護", "育児", "子育て", "ワンオペ", "保育園", "待機児童", "老老介護", "ヤングケアラー", "看病"]
+      ko: ["간병", "돌봄", "육아", "보육", "어린이집", "요양원", "요양병원", "독박"]
+      zh: ["照顾父母", "照顧父母", "照顾老人", "照顧老人", "养老", "養老", "带孩子", "帶孩子", "育儿", "育兒", "托儿", "托兒", "养老院", "養老院", "护工", "護工", "陪护", "陪護"]
+      ru: ["уход за мамой", "уход за папой", "уход за родител*", "уход за ребенк*", "уход за ребёнк*", "ухаживать за", "ухаживаю за", "сиделк*", "детск* сад*", "садик*", "мать-одиночк*", "дом престарелых", "пансионат*"]
+      id: ["merawat ibu", "merawat ayah", "merawat orang tua", "merawat anak", "mengurus anak", "mengurus orang tua", "pengasuh*", "penitipan anak", "daycare", "ibu tunggal", "single mom", "panti jompo"]
+      ar: ["رعاية والدتي", "رعاية والدي", "رعاية أمي", "رعاية أبي", "رعاية أطفالي", "رعاية الوالدين", "أعتني ب", "الاعتناء ب", "حضانة", "دار المسنين", "دار رعاية المسنين", "أم عزباء"]
+      tr: ["bakım veren*", "bakıcı*", "çocuk bakım*", "kreş*", "yaşlı bakım*", "huzurevi*", "bekar anne"]
+
+  disability_access:
+    label: Disability and physical or sensory accessibility
+    kind: access
+    requires_health_anchor: true
+    source: "AHC supplemental disabilities item; Levesque 2013 availability and accommodation (physical accessibility)"
+    terms:
+      en: ["disabilit*", "disabled", "wheelchair*", "blind people", "blind person", "i'm blind", "i am blind", "deaf", "hard of hearing", "visually impaired", "visual impairment", "hearing impaired", "hearing loss", "mobility issue*", "mobility aid*", "mobility impair*", "handicap*", "impairment*"]
+      es: ["discapacidad*", "discapacitad*", "silla de ruedas", "personas ciegas", "persona ciega", "ciegos", "sordos", "sordera", "invidente*", "baja visión", "movilidad reducida", "accesibilidad"]
+      pt: ["deficiência*", "deficiente*", "cadeira de rodas", "pessoas cegas", "cegos", "surdos", "surdez", "baixa visão", "mobilidade reduzida", "pcd", "acessibilidade"]
+      fr: ["handicap*", "fauteuil roulant", "personnes aveugles", "aveugles", "sourds", "surdité", "malvoyant*", "malentendant*", "mobilité réduite", "accessibilité", "invalidité"]
+      de: ["behinder*", "rollstuhl*", "blinde menschen", "blinden", "gehörlos*", "schwerhörig*", "sehbehinder*", "barrierefrei*", "schwerbehindert*"]
+      it: ["disabil*", "sedia a rotelle", "non vedenti", "sordi", "sordità", "non vedent*", "ipovedent*", "accessibilità", "barriere architettoniche"]
+      ja: ["障害者", "障がい者", "障碍", "車椅子", "車いす", "視覚障害", "聴覚障害", "目が見えな", "耳が聞こえな", "バリアフリー"]
+      ko: ["장애인", "장애", "휠체어", "시각장애", "청각장애", "배리어프리", "접근성"]
+      zh: ["残疾", "殘疾", "残障", "殘障", "轮椅", "輪椅", "视障", "視障", "听障", "聽障", "盲人", "聋", "聾", "无障碍", "無障礙"]
+      ru: ["инвалид*", "ограниченн* возможност*", "коляск*", "слеп*", "незряч*", "глух*", "слабовид*", "слабослыш*", "доступн* сред*"]
+      id: ["disabilitas", "difabel", "penyandang cacat", "cacat", "kursi roda", "tunanetra", "tunarungu", "buta", "tuli"]
+      ar: ["إعاقة", "الإعاقة", "ذوي الإعاقة", "معاق", "كرسي متحرك", "كفيف", "المكفوفين", "أصم", "الصم"]
+      tr: ["engelli*", "tekerlekli sandalye", "görme engelli*", "işitme engelli*", "sağır*", "erişilebilir*"]
+
+  food_insecurity:
+    label: Food insecurity and hunger
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC core food insecurity items (worried food would run out; food did not last); PRAPARE material security (food); HP2030 Economic Stability"
+    terms:
+      en: ["food insecur*", "hungry", "hunger", "starv*", "malnutrition", "malnourish*", "food bank*", "food pantr*", "food stamp*", "snap benefit*", "skip* meals", "enough food", "enough to eat", "nothing to eat", "afford food", "afford groceries", "afford to eat", "food desert*", "food prices", "price of food", "grocery bill*", "grocery prices", "put food on the table"]
+      es: ["hambre", "hambrient*", "desnutrici*", "malnutrici*", "inseguridad alimentaria", "comedor* popular*", "comedor* comunitario*", "banco* de alimentos", "no tengo para comer", "no tienen para comer", "no alcanza para comer", "qué comer", "canasta básica", "precio* de la comida", "precio* de los alimentos"]
+      pt: ["fome", "faminto*", "desnutriç*", "insegurança alimentar", "cesta básica", "banco* de alimentos", "o que comer", "passar fome", "passando fome", "preço* dos alimentos", "preço* da comida"]
+      fr: ["faim", "affam*", "malnutrition", "dénutrition", "insécurité alimentaire", "banque* alimentaire*", "restos du cœur", "restos du coeur", "aide alimentaire", "de quoi manger", "sauter des repas", "sauter un repas"]
+      de: ["hunger", "hungern", "verhunger*", "unterernähr*", "mangelernähr*", "ernährungsunsicherheit", "lebensmittelpreis*", "nichts zu essen", "mahlzeiten auslassen", "tafeln"]
+      it: ["fame", "affamat*", "malnutrizion*", "denutrizion*", "insicurezza alimentare", "banco alimentare", "mensa dei poveri", "caritas", "saltare i pasti"]
+      ja: ["飢餓", "飢え", "食料不安", "フードバンク", "子ども食堂", "食べるものがな", "食費"]
+      ko: ["굶", "기아", "배고프", "식량", "푸드뱅크", "결식", "끼니"]
+      zh: ["饥饿", "飢餓", "吃不饱", "吃不飽", "挨饿", "挨餓", "粮食", "糧食", "温饱", "溫飽", "食物银行", "食物銀行"]
+      ru: ["голод*", "недоедан*", "нечего есть", "продовольств*", "цены на продукты"]
+      id: ["kelaparan", "lapar", "gizi buruk", "kurang gizi", "stunting", "rawan pangan", "ketahanan pangan", "tidak bisa makan", "sembako"]
+      ar: ["الجوع", "جوع", "جائع", "سوء التغذية", "المجاعة", "مجاعة", "الأمن الغذائي", "انعدام الأمن الغذائي"]
+      tr: ["açlık*", "aç kal*", "yetersiz beslen*", "gıda güvenliği", "gıda güvencesizliği", "gıda fiyat*", "mutfak masraf*"]
+
+  housing_instability:
+    label: Housing instability, homelessness and housing cost
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC core living situation items; PRAPARE housing status and housing stress; HP2030 Economic Stability"
+    terms:
+      en: ["homeless*", "unhoused", "evict*", "housing crisis", "affordable housing", "housing cost*", "cost of housing", "housing prices", "afford rent", "afford a house", "afford a home", "afford housing", "afford to live", "pay rent", "pay the rent", "pay my rent", "rent is", "rents are", "rent prices", "high rent*", "place to live", "roof over", "sleeping rough", "couch surf*", "public housing", "social housing", "section 8", "homeless shelter*", "in a shelter", "living in a shelter"]
+      es: ["sin hogar", "sin techo", "indigente*", "situación de calle", "desalojo*", "desahucio*", "vivienda*", "alquiler*", "arriendo*", "hipoteca*"]
+      pt: ["sem-teto", "sem teto", "morador* de rua", "situação de rua", "despejo*", "moradia*", "aluguel*", "aluguéis", "habitação"]
+      fr: ["sans-abri", "sans abri", "sdf", "sans domicile", "expulsion locative", "logement*", "loyer*", "mal-logement", "hlm"]
+      de: ["obdachlos*", "wohnungslos*", "zwangsräum*", "räumungsklage*", "wohnungsnot", "wohnungsmarkt*", "wohnraum*", "miete", "mieten", "mietpreis*", "sozialwohnung*"]
+      it: ["senzatetto", "senza tetto", "senza fissa dimora", "sfratt*", "casa popolare", "case popolari", "affitt*", "emergenza abitativa", "alloggi*"]
+      ja: ["ホームレス", "住居", "住まい", "家賃", "住宅", "立ち退き", "路上生活"]
+      ko: ["노숙", "월세", "전세", "집값", "주택", "쪽방", "고시원", "주거 불안", "주거비", "주거 문제", "주거난", "전세 사기"]
+      zh: ["无家可归", "無家可歸", "流浪汉", "流浪漢", "住房", "房租", "房价", "房價", "买不起房", "買不起房", "租房", "拆迁", "拆遷"]
+      ru: ["бездомн*", "жиль*", "аренд*", "ипотек*", "выселени*", "квартплат*"]
+      id: ["tunawisma", "gelandangan", "tidak punya rumah", "rumah layak", "perumahan", "sewa rumah", "kontrakan", "penggusuran", "digusur"]
+      ar: ["المشردين", "مشرد", "بلا مأوى", "السكن", "سكن", "الإيجار", "إيجار", "الإسكان", "الإخلاء"]
+      tr: ["evsiz*", "barınma*", "kira*", "konut*", "tahliye*", "ev sahibi"]
+
+  utilities:
+    label: Utility bills and shutoffs
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC core utilities item (threatened to shut off services); PRAPARE material security (utilities)"
+    terms:
+      en: ["utility bill*", "electricity bill*", "electric bill*", "power bill*", "energy bill*", "gas bill*", "heating bill*", "water bill*", "heating cost*", "energy poverty", "fuel poverty", "cut off the power", "afford heating", "afford electricity", "afford to heat"]
+      es: ["factura* de luz", "factura* del agua", "factura* de gas", "recibo* de luz", "recibo* del agua", "corte de luz", "cortaron la luz", "cortaron el agua", "pobreza energética", "tarifa* de luz"]
+      pt: ["conta* de luz", "conta* de água", "conta* de energia", "corte de luz", "corte de energia", "cortaram a luz", "cortaram a água", "tarifa* de energia"]
+      fr: ["facture* d'électricité", "facture* d'énergie", "facture* de gaz", "facture* d'eau", "facture* de chauffage", "précarité énergétique", "coupure* d'électricité", "coupure* de courant", "chèque énergie"]
+      de: ["stromrechnung*", "gasrechnung*", "heizkosten*", "nebenkosten*", "energiekosten*", "energiearmut", "strompreis*"]
+      it: ["bollett*", "povertà energetica"]
+      ja: ["光熱費", "電気代", "ガス代", "水道代", "電気を止め", "ガスを止め"]
+      ko: ["공과금", "전기요금", "전기세", "가스비", "난방비", "관리비"]
+      zh: ["水电费", "水電費", "电费", "電費", "暖气费", "暖氣費", "燃气费", "燃氣費", "断电", "斷電"]
+      ru: ["коммунальн* услуг*", "коммунальн* платеж*", "коммуналк*", "жкх", "счета за свет", "счета за электричество", "счета за газ", "счета за отопление"]
+      id: ["tagihan listrik", "tagihan air", "token listrik", "pdam"]
+      ar: ["فاتورة الكهرباء", "فواتير الكهرباء", "فواتير", "انقطاع الكهرباء"]
+      tr: ["fatura*", "elektrik fatura*", "doğalgaz fatura*", "enerji yoksulluğu"]
+
+  interpersonal_safety:
+    label: Interpersonal violence and safety at home
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC core interpersonal safety items; PRAPARE optional safety and domestic violence items; HP2030 Social and Community Context"
+    terms:
+      en: ["domestic violence", "domestic abuse", "intimate partner violence", "abusive partner*", "abusive relationship*", "abusive husband", "abusive wife", "abusive boyfriend", "abusive girlfriend", "abusive ex", "abusive parent*", "abusive father", "abusive mother", "abusive home", "abusive household", "abusive marriage", "abuser*", "physically abus*", "sexually abus*", "emotionally abus*", "verbally abus*", "violent husband", "violent partner", "violent father", "violent boyfriend", "unsafe at home", "restraining order", "women's shelter", "battered"]
+      es: ["violencia doméstica", "violencia intrafamiliar", "violencia de género", "violencia familiar", "maltrato*", "abuso sexual", "abuso psicológico", "abuso físico", "mi agresor", "orden de alejamiento", "pareja violenta", "relación abusiva", "me pegaba", "me golpeaba"]
+      pt: ["violência doméstica", "violência contra a mulher", "violência de gênero", "relacionamento abusivo", "agressor*", "abuso sexual", "abuso psicológico", "me batia", "medida protetiva", "maria da penha"]
+      fr: ["violence* conjugale*", "violence* domestique*", "violence* intrafamiliale*", "maltraitance*", "relation toxique", "emprise", "agresseur*", "me frappait", "ordonnance de protection"]
+      de: ["häusliche gewalt", "gewalt in der ehe", "gewalt in der beziehung", "gewalt in der familie", "sexueller missbrauch", "sexuellen missbrauch", "misshandl*", "toxische beziehung", "frauenhaus*", "schlug mich"]
+      it: ["violenza domestica", "violenza di genere", "violenza in famiglia", "maltrattament*", "relazione tossica", "abusi domestici", "abuso sessuale", "abusi sessuali", "mi picchiava", "centro antiviolenza"]
+      ja: ["ドメスティックバイオレンス", "家庭内暴力", "虐待", "モラハラ", "暴力を振る", "殴られ"]
+      ko: ["가정폭력", "데이트폭력", "학대", "폭행"]
+      zh: ["家暴", "家庭暴力", "虐待", "被打", "施暴"]
+      ru: ["домашн* насили*", "насили* в семье", "абьюз*", "побои", "избивал*", "бил меня"]
+      id: ["kdrt", "kekerasan dalam rumah tangga", "dipukul", "dianiaya", "pelecehan"]
+      ar: ["العنف الأسري", "العنف المنزلي", "عنف أسري", "التعنيف", "ضربني", "يضربني"]
+      tr: ["aile içi şiddet", "ev içi şiddet", "kadına şiddet", "şiddet gör*", "istismar*", "dövdü", "dövüyor*"]
+
+  financial_strain:
+    label: Poverty, low income, debt and cost of living
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC supplemental financial strain item; PRAPARE income item; HP2030 Economic Stability (poverty)"
+    terms:
+      en: ["poverty", "low income", "low-income", "low wage*", "minimum wage", "{cant} pay my bills", "{cant} pay the bills", "{cant} pay bills", "struggling financially", "financially struggling", "struggl* to pay", "struggl* to make ends", "struggl* to afford", "financial hardship", "financial stress", "financial strain", "financial difficult*", "financially insecure", "paycheck to paycheck", "paycheque to paycheque", "make ends meet", "cost of living", "in debt", "below the poverty", "poor people", "poor families", "medical debt", "student debt", "credit card debt", "debt collector*", "poor communities"]
+      es: ["pobreza", "bajos ingresos", "salario mínimo", "sueldo mínimo", "fin de mes", "costo de vida", "costo de la vida", "coste de la vida", "deuda*", "endeudad*", "dificultades económicas", "problemas económicos", "gente pobre", "los pobres", "familias pobres"]
+      pt: ["pobreza", "baixa renda", "salário mínimo", "fim do mês", "custo de vida", "dívida*", "endividad*", "dificuldade* financeira*", "dificuldades econômicas", "passar necessidade", "os pobres", "gente pobre", "pessoas pobres"]
+      fr: ["pauvreté", "précarité", "précaire*", "bas revenus", "faibles revenus", "smic", "fin de mois", "fins de mois", "coût de la vie", "dette*", "endett*", "difficultés financières", "galère*", "les pauvres"]
+      de: ["armut", "geringverdien*", "niedriglohn*", "mindestlohn", "geringes einkommen", "schulden", "verschuldet*", "finanzielle not", "finanzielle probleme", "finanzielle schwierigkeiten", "lebenshaltungskosten", "bürgergeld", "hartz*", "sozialhilfe"]
+      it: ["povertà", "basso reddito", "redditi bassi", "salario minimo", "fine mese", "costo della vita", "debit*", "indebitat*", "difficoltà economiche", "reddito di cittadinanza", "i poveri"]
+      ja: ["貧困", "生活苦", "低所得", "低収入", "最低賃金", "生活保護", "借金", "経済的に苦し", "生活が苦し", "物価高"]
+      ko: ["빈곤", "가난", "저소득", "최저임금", "생활고", "빚", "기초생활수급", "수급자"]
+      zh: ["贫困", "貧困", "贫穷", "貧窮", "穷人", "窮人", "低收入", "最低工资", "最低工資", "负债", "負債", "欠债", "欠債", "生活压力", "生活壓力", "低保"]
+      ru: ["бедност*", "малоимущ*", "нищет*", "низк* доход*", "минимальн* зарплат*", "сводить концы", "прожиточн* минимум*", "денег не хватает", "долги", "долгов", "в долгах"]
+      id: ["kemiskinan", "miskin", "berpenghasilan rendah", "upah minimum", "umr", "ump", "utang", "hutang", "pinjol", "kesulitan ekonomi", "biaya hidup"]
+      ar: ["الفقر", "فقر", "الفقراء", "فقراء", "دخل منخفض", "ذوي الدخل المحدود", "الحد الأدنى للأجور", "الديون", "ديون", "غلاء المعيشة", "تكاليف المعيشة", "الضائقة المالية"]
+      tr: ["yoksul*", "fakir*", "düşük gelir*", "asgari ücret*", "geçim*", "borç*", "ay sonu*", "hayat pahalılığı", "ekonomik sıkıntı*", "maddi sıkıntı*"]
+
+  employment:
+    label: Unemployment and job loss
+    kind: social_need
+    requires_health_anchor: false
+    source: "AHC supplemental employment item; PRAPARE employment item; HP2030 Economic Stability"
+    terms:
+      en: ["unemploy*", "jobless", "lost my job", "lost his job", "lost her job", "lost their job*", "lost our job*", "laid off", "layoff*", "got fired", "been fired", "out of work", "{cant} find a job", "{cant} find work", "{cant} find a job", "job loss*", "losing my job", "losing their job*", "job insecurity"]
+      es: ["desemple*", "desocupad*", "sin trabajo", "sin empleo", "perdí mi trabajo", "perdí mi empleo", "perder el trabajo", "perder su trabajo", "perder sus trabajos", "perder el empleo", "despid*", "no encuentro trabajo"]
+      pt: ["desempreg*", "sem emprego", "sem trabalho", "perdi o emprego", "perdi meu emprego", "perder o emprego", "perder seus empregos", "demiti*", "demissão*", "não acho emprego"]
+      fr: ["chômage", "chômeur*", "sans emploi", "perdu mon travail", "perdu mon emploi", "perdu mon boulot", "perte d'emploi", "licenci*", "pôle emploi", "france travail"]
+      de: ["arbeitslos*", "erwerbslos*", "job verloren", "arbeit verloren", "stelle verloren", "entlass*", "jobverlust*", "wurde gekündigt", "mir wurde gekündigt", "gekündigt worden", "betriebsbedingt*"]
+      it: ["disoccup*", "senza lavoro", "perso il lavoro", "perso il mio lavoro", "perdere il lavoro", "licenzia*", "cassa integrazione"]
+      ja: ["失業", "無職", "職を失", "仕事を失", "解雇", "リストラ", "失職"]
+      ko: ["실업", "실직", "해고", "일자리를 잃", "직장을 잃"]
+      zh: ["失业", "失業", "下岗", "下崗", "裁员", "裁員", "丢了工作", "丟了工作", "找不到工作", "被裁", "失去工作", "待业", "待業"]
+      ru: ["безработ*", "потерял* работ*", "потерять работ*", "уволи*", "увольнени*", "без работы", "не могу найти работу"]
+      id: ["pengangguran", "menganggur", "kehilangan pekerjaan", "di-phk", "phk", "dipecat", "tidak punya pekerjaan", "sulit cari kerja", "susah cari kerja"]
+      ar: ["البطالة", "بطالة", "عاطل", "عاطلين", "فقدت عملي", "فقدان الوظائف", "فقدان العمل", "تسريح"]
+      tr: ["işsiz*", "işimi kaybet*", "işten çıkar*", "kovul*", "iş bulamı*"]
+
+  social_isolation:
+    label: Loneliness and lack of social support
+    kind: social_need
+    requires_health_anchor: false
+    source: "PRAPARE social integration item; AHC supplemental family and community support; HP2030 Social and Community Context"
+    terms:
+      en: ["lonely", "loneliness", "socially isolated", "social isolation", "feel isolated", "felt isolated", "feeling isolated", "no one to talk to", "nobody to talk to", "no friends", "no one to turn to", "nobody to turn to", "no support system", "no support network", "lack of support", "without support", "live alone", "living alone", "lives alone"]
+      es: ["soledad", "me siento sol[oa]", "me sentía sol[oa]", "aislamiento social", "nadie con quien hablar", "sin amigos", "no tengo amigos", "red de apoyo"]
+      pt: ["solidão", "me sinto sozinh*", "me sentia sozinh*", "isolamento social", "ninguém para conversar", "sem amigos", "não tenho amigos", "rede de apoio"]
+      fr: ["solitude", "me sens seul*", "personne à qui parler", "pas d'amis", "sans amis", "me sens isolé*", "isolement social"]
+      de: ["einsam*", "einsamkeit", "niemanden zum reden", "keine freunde", "lebe allein", "allein lebend*", "sozial isoliert", "soziale isolation"]
+      it: ["solitudine", "mi sento sol*", "nessuno con cui parlare", "senza amici", "non ho amici", "isolamento sociale", "mi sento isolat*"]
+      ja: ["孤独", "孤立", "寂し", "さみし", "話し相手がい", "友達がいな", "一人暮らし", "独居"]
+      ko: ["외로", "고독", "고립", "말할 사람이 없", "친구가 없", "독거"]
+      zh: ["孤独", "孤獨", "寂寞", "孤立", "没人说话", "沒人說話", "没有朋友", "沒有朋友", "独居", "獨居", "空巢"]
+      ru: ["одиночеств*", "одинок*", "не с кем поговорить", "нет друзей", "социальная изоляция"]
+      id: ["kesepian", "sendirian", "terisolasi", "tidak punya teman", "tidak ada teman"]
+      ar: ["العزلة", "معزول", "ليس لدي أصدقاء", "بالوحدة", "أشعر بالوحدة"]
+      tr: ["izole*", "konuşacak kimse*", "arkadaşım yok", "yalnızlık*", "yalnız hisset*", "yalnız kal*"]
+
+  low_literacy_education:
+    label: Low literacy or limited schooling
+    kind: social_need
+    requires_health_anchor: false
+    source: "PRAPARE education item; AHC supplemental education item; HP2030 Education Access and Quality"
+    terms:
+      en: ["illitera*", "{cant} read or write", "{cant} read and write", "people who {cant} read", "didn't finish school", "didn't finish high school", "dropped out", "no education", "uneducated", "little education", "low education", "never went to school", "lack of education", "access to education"]
+      es: ["analfabet*", "no sabe leer", "no saben leer", "no sé leer", "dejé la escuela", "abandon* la escuela", "sin estudios", "poca educación", "baja escolaridad", "acceso a la educación"]
+      pt: ["analfabet*", "não sabe ler", "não sabem ler", "abandon* a escola", "sem estudo*", "pouco estudo", "baixa escolaridade", "acesso à educação"]
+      fr: ["analphabèt*", "illettr*", "ne sait pas lire", "ne savent pas lire", "décrochage scolaire", "sans diplôme", "peu instruit*", "déscolaris*", "accès à l'éducation"]
+      de: ["analphabet*", "kann nicht lesen", "können nicht lesen", "schulabbrech*", "ohne schulabschluss", "ungebildet*", "bildungsfern*", "zugang zu bildung"]
+      it: ["analfabet*", "non sa leggere", "non sanno leggere", "abbandono scolastico", "senza istruzione", "poco istruit*", "accesso all'istruzione"]
+      ja: ["識字", "読み書きができな", "学校に行けな", "教育格差", "教育を受けられ"]
+      ko: ["문맹", "글을 모르", "학교를 못", "교육 격차", "교육격차"]
+      zh: ["文盲", "不识字", "不識字", "辍学", "輟學", "上不起学", "上不起學", "教育资源", "教育資源", "教育不公"]
+      ru: ["неграмотн*", "безграмотн*", "не умеет читать", "бросил* школу", "без образования", "малообразован*"]
+      id: ["buta huruf", "tidak bisa membaca", "putus sekolah", "tidak sekolah", "pendidikan rendah"]
+      ar: ["الأمية", "لا يعرف القراءة", "لا يعرفون القراءة", "التسرب من المدرسة", "التسرب المدرسي"]
+      tr: ["okuma yazma bilm*", "okuryazar değil", "okulu bırak*", "eğitimsiz*", "eğitime eriş*"]
+
+  incarceration:
+    label: Incarceration and criminal-legal history
+    kind: social_need
+    requires_health_anchor: false
+    source: "PRAPARE optional incarceration history item; HP2030 Social and Community Context (incarceration)"
+    exclude_near: ["jailbreak", "sandbox", "prisoner's dilemma", "prisoners dilemma", "prisoners' dilemma"]
+    terms:
+      en: ["prison*", "jail", "jailed", "incarcerat*", "inmate*", "prisoner*", "criminal record*", "behind bars", "locked up", "felony", "felon*"]
+      es: ["cárcel*", "prisión", "encarcelad*", "preso*", "presidiario*", "reclus*", "antecedentes penales"]
+      pt: ["prisão", "presídio*", "encarcerad*", "antecedentes criminais", "ficha criminal", "foi preso", "foi presa", "foram presos", "na cadeia", "na prisão"]
+      fr: ["prison*", "détenu*", "incarcér*", "casier judiciaire"]
+      de: ["gefängnis*", "haft", "inhaftiert*", "häftling*", "strafvollzug", "vorstrafe*", "knast"]
+      it: ["carcer*", "prigion*", "detenut*", "fedina penale"]
+      ja: ["刑務所", "受刑", "服役", "前科", "拘置所"]
+      ko: ["교도소", "감옥", "수감", "출소"]
+      zh: ["监狱", "監獄", "坐牢", "服刑", "前科", "刑满", "刑滿"]
+      ru: ["тюрьм*", "судимост*", "отсидел*", "зек*"]
+      id: ["penjara", "lapas", "narapidana", "napi", "dipenjara"]
+      ar: ["السجن", "سجن", "السجناء", "سجين", "معتقل"]
+      tr: ["hapis*", "cezaevi*", "mahkum*", "tutuklu*", "sabıka*"]

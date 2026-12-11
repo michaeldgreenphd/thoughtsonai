@@ -1,0 +1,4 @@
+# Scripts allowed to import a paid model SDK or call a paid model API.
+# Only the repository owner (@michaeldgreenphd) adds lines here, after approving
+# the run in the issue or pull request (see CONTRIBUTING.md). One repo-relative
+# path per line. CI fails on paid-model code in any file not listed.

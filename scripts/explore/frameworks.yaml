@@ -1,0 +1,225 @@
+# Crosswalk from the lexicon's barrier categories (lexicon.yaml) to four
+# recognized frameworks. Read by crosswalk.py and report.py.
+#
+# fit:  named   = the framework names this barrier as a domain, item or
+#                 determinant
+#       related = covered only under a broader domain or item
+#       none    = not covered
+#
+# Verification status. The network policy of the session that wrote this file
+# blocked health.gov, cms.gov, prapare.org, nachc.org and the journal sites, so
+# instrument wording could not be read directly. Entries marked verified: pubmed
+# were checked against the PubMed record or abstract; entries marked
+# verified: recall come from the author's knowledge of the instrument and need
+# a check against the source document before citing in a paper.
+
+citations:
+  hp2030:
+    short: "Healthy People 2030, SDOH domains"
+    full: "Office of Disease Prevention and Health Promotion. Healthy People 2030: Social Determinants of Health. U.S. Department of Health and Human Services. https://odphp.health.gov/healthypeople/priority-areas/social-determinants-health"
+    supporting: "Gomez CA, Kleinman DV, Pronk N, et al. Addressing Health Equity and Social Determinants of Health Through Healthy People 2030. J Public Health Manag Pract. 2021;27(Suppl 6):S249-S257. doi:10.1097/PHH.0000000000001297 (PMID 33729197)"
+    verified: "pubmed for the five domain names (Avorgbedor et al. 2025, doi:10.18103/mra.v13i8.6906, lists them); recall for the key issues under each domain"
+  ahc:
+    short: "CMS Accountable Health Communities HRSN Screening Tool"
+    full: "Billioux A, Verlander K, Anthony S, Alley D. Standardized Screening for Health-Related Social Needs in Clinical Settings: The Accountable Health Communities Screening Tool. NAM Perspectives. Discussion Paper, National Academy of Medicine, Washington, DC; 2017. doi:10.31478/201705b"
+    supporting: "Alley DE, Asomugha CN, Conway PH, Sanghavi DM. Accountable Health Communities: Addressing Social Needs through Medicare and Medicaid. N Engl J Med. 2016;374(1):8-11. doi:10.1056/NEJMp1512532 (PMID 26731305)"
+    verified: "pubmed for the five core domains (Murray et al. 2022, doi:10.1016/j.ajem.2021.09.071: food insecurity, housing instability, transportation, utilities, interpersonal safety); recall for the supplemental domains and the NAM Perspectives DOI"
+  prapare:
+    short: "PRAPARE (NACHC and partners)"
+    full: "National Association of Community Health Centers. PRAPARE: Protocol for Responding to and Assessing Patients' Assets, Risks, and Experiences. https://prapare.org/"
+    supporting: "Weir RC, Proser M, Jester M, et al. Collecting Social Determinants of Health Data in the Clinical Setting: Findings from National PRAPARE Implementation. J Health Care Poor Underserved. 2020;31(2):1018-1035. doi:10.1353/hpu.2020.0075 (PMID 33410822); Wan W, Li V, Chin MH, et al. Development of PRAPARE Social Determinants of Health Clusters. J Am Board Fam Med. 2022;35(4):668-679. doi:10.3122/jabfm.2022.04.200462 (PMID 35896473)"
+    verified: "pubmed for limited English proficiency, education, insurance, stress, unemployment, housing status, social isolation and poverty as PRAPARE risks (Weir 2020; Wan 2022); recall for item-level wording, material security list and optional items"
+  levesque:
+    short: "Levesque et al. 2013, patient-centred access to health care"
+    full: "Levesque JF, Harris MF, Russell G. Patient-centred access to health care: conceptualising access at the interface of health systems and populations. Int J Equity Health. 2013;12:18. doi:10.1186/1475-9276-12-18 (PMID 23496984)"
+    verified: "pubmed for the five dimensions and five abilities (abstract); recall for the determinants listed under each (for example hours of opening, health insurance, caregiver support, trust)"
+
+frameworks:
+  hp2030:
+    name: Healthy People 2030
+    items:
+      ES: "Economic Stability (employment, food insecurity, housing instability, poverty)"
+      EAQ: "Education Access and Quality (early childhood education, higher education enrollment, high school graduation, language and literacy)"
+      HCAQ: "Health Care Access and Quality (access to health services, access to primary care, health literacy)"
+      NBE: "Neighborhood and Built Environment (access to healthy foods, crime and violence, environmental conditions, quality of housing)"
+      SCC: "Social and Community Context (civic participation, discrimination, incarceration, social cohesion)"
+  ahc:
+    name: AHC HRSN Screening Tool
+    items:
+      core: "Core: living situation (housing instability), food insecurity, transportation, utilities, interpersonal safety"
+      supp: "Supplemental: financial strain, employment, family and community support, education, physical activity, substance use, mental health, disabilities"
+  prapare:
+    name: PRAPARE
+    items:
+      personal: "Personal characteristics: race, ethnicity, farmworker status, veteran status, language"
+      home: "Family and home: household size, housing status, housing stress, address"
+      money: "Money and resources: education, employment, insurance, income, material security (food, clothing, utilities, child care, medicine or any health care, phone, other), transportation"
+      social: "Social and emotional health: social integration, stress"
+      optional: "Optional: incarceration history, refugee status, safety, domestic violence"
+  levesque:
+    name: Levesque access dimensions
+    items:
+      approach: "Approachability / Ability to perceive"
+      accept: "Acceptability / Ability to seek"
+      avail: "Availability and accommodation / Ability to reach"
+      afford: "Affordability / Ability to pay"
+      approp: "Appropriateness / Ability to engage"
+
+crosswalk:
+  cost_affordability:
+    hp2030: {fit: related, item: "HCAQ (access to health services); ES (poverty)"}
+    ahc: {fit: related, item: "Supplemental financial strain (paying for basics including medical care)"}
+    prapare: {fit: named, item: "Material security: medicine or any health care"}
+    levesque: {fit: named, item: "Affordability / Ability to pay (direct, indirect costs)"}
+    synonyms: [cost, afford, price, expens, financial access, out of pocket, bills]
+  insurance_coverage:
+    hp2030: {fit: related, item: "HCAQ (access to health services; insurance objectives)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: named, item: "Insurance"}
+    levesque: {fit: named, item: "Ability to pay (health insurance)"}
+    synonyms: [insur, coverage, payer, medicaid, medicare, denial, authoriz]
+  wait_availability:
+    hp2030: {fit: related, item: "HCAQ (access to primary care)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: named, item: "Availability and accommodation (appointment mechanisms)"}
+    synonyms: [wait, availab, appointment, shortage, delay, queue, workforce]
+  distance_transport:
+    hp2030: {fit: related, item: "NBE; HCAQ"}
+    ahc: {fit: named, item: "Core transportation"}
+    prapare: {fit: named, item: "Transportation"}
+    levesque: {fit: named, item: "Availability (geographic location) / Ability to reach (transport, mobility)"}
+    synonyms: [transport, distance, rural, travel, geograph, location]
+  time_work_conflict:
+    hp2030: {fit: related, item: "ES (employment)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: related, item: "Employment"}
+    levesque: {fit: named, item: "Availability (hours of opening); Affordability (opportunity costs)"}
+    synonyms: [time off, hours, schedul, work conflict, time constraint, leave]
+  provider_communication:
+    hp2030: {fit: related, item: "HCAQ (health literacy includes clinician communication)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: named, item: "Appropriateness (interpersonal quality) / Ability to engage"}
+    synonyms: [communicat, dismiss, listen, rushed, clinician, provider, bedside, gaslight, respect]
+  health_literacy_navigation:
+    hp2030: {fit: named, item: "HCAQ (health literacy)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: related, item: "Education"}
+    levesque: {fit: named, item: "Approachability (information) / Ability to perceive (health literacy)"}
+    synonyms: [literacy, understand, navigat, jargon, information, results, interpret]
+  admin_bureaucracy:
+    hp2030: {fit: related, item: "HCAQ"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: related, item: "Availability and accommodation (appointment and referral mechanisms)"}
+    synonyms: [administ, bureaucra, paperwork, referral, red tape, forms]
+  quality_appropriateness:
+    hp2030: {fit: related, item: "HCAQ"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: named, item: "Appropriateness (technical quality, adequacy)"}
+    synonyms: [quality, misdiagnos, error, malpractice, appropriat, competen]
+  stigma_shame:
+    hp2030: {fit: none, item: ""}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: named, item: "Acceptability / Ability to seek (personal and social values)"}
+    synonyms: [stigma, shame, embarrass, judg, taboo]
+  distrust_discrimination:
+    hp2030: {fit: named, item: "SCC (discrimination)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: named, item: "Ability to perceive (trust and expectations); Acceptability (culture, gender)"}
+    synonyms: [trust, discrimin, racism, bias, prejudic, mistreat]
+  language_access:
+    hp2030: {fit: related, item: "EAQ (language and literacy)"}
+    ahc: {fit: related, item: "Supplemental education domain includes language spoken at home (recall; check)"}
+    prapare: {fit: named, item: "Language (limited English proficiency)"}
+    levesque: {fit: related, item: "Acceptability (culture); Ability to engage (information)"}
+    synonyms: [language, interpret, translat, english proficiency, linguist]
+  digital_access:
+    hp2030: {fit: related, item: "NBE (author mapping; not an SDOH key issue)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: related, item: "Material security: phone"}
+    levesque: {fit: related, item: "Approachability (information); Ability to reach"}
+    synonyms: [digital, internet, broadband, smartphone, technolog, online, portal]
+  immigration_status:
+    hp2030: {fit: related, item: "SCC (author mapping)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: named, item: "Optional refugee status; farmworker status"}
+    levesque: {fit: related, item: "Acceptability / Ability to seek"}
+    synonyms: [immigra, migrant, visa, refugee, asylum, deport, undocumented, citizenship]
+  caregiving:
+    hp2030: {fit: related, item: "SCC (social cohesion); ES (employment)"}
+    ahc: {fit: related, item: "Supplemental family and community support"}
+    prapare: {fit: related, item: "Material security: child care"}
+    levesque: {fit: related, item: "Ability to engage (caregiver support); Ability to reach (social support)"}
+    synonyms: [caregiv, carer, child care, childcare, elder care, caring for]
+  disability_access:
+    hp2030: {fit: related, item: "HCAQ; separate People with Disabilities topic"}
+    ahc: {fit: named, item: "Supplemental disabilities"}
+    prapare: {fit: none, item: ""}
+    levesque: {fit: related, item: "Availability and accommodation; Ability to reach (mobility)"}
+    synonyms: [disab, accessib, wheelchair, impair, blind, deaf]
+  food_insecurity:
+    hp2030: {fit: named, item: "ES (food insecurity)"}
+    ahc: {fit: named, item: "Core food insecurity"}
+    prapare: {fit: named, item: "Material security: food"}
+    levesque: {fit: none, item: ""}
+    synonyms: [food, hunger, nutrition, meal]
+  housing_instability:
+    hp2030: {fit: named, item: "ES (housing instability); NBE (quality of housing)"}
+    ahc: {fit: named, item: "Core living situation"}
+    prapare: {fit: named, item: "Housing status; housing stress"}
+    levesque: {fit: none, item: ""}
+    synonyms: [housing, homeless, evict, rent, shelter]
+  utilities:
+    hp2030: {fit: related, item: "ES"}
+    ahc: {fit: named, item: "Core utilities"}
+    prapare: {fit: named, item: "Material security: utilities"}
+    levesque: {fit: none, item: ""}
+    synonyms: [utilit, electric, heating, energy bill, shut off]
+  interpersonal_safety:
+    hp2030: {fit: related, item: "NBE (crime and violence); SCC"}
+    ahc: {fit: named, item: "Core interpersonal safety"}
+    prapare: {fit: named, item: "Optional safety; domestic violence"}
+    levesque: {fit: none, item: ""}
+    synonyms: [violence, abuse, safety, ipv, domestic]
+  financial_strain:
+    hp2030: {fit: named, item: "ES (poverty)"}
+    ahc: {fit: named, item: "Supplemental financial strain"}
+    prapare: {fit: named, item: "Income"}
+    levesque: {fit: related, item: "Ability to pay (income, assets)"}
+    synonyms: [poverty, income, debt, financial strain, cost of living, money]
+  employment:
+    hp2030: {fit: named, item: "ES (employment)"}
+    ahc: {fit: named, item: "Supplemental employment"}
+    prapare: {fit: named, item: "Employment"}
+    levesque: {fit: related, item: "Ability to pay"}
+    synonyms: [employ, job, work loss, laid off]
+  social_isolation:
+    hp2030: {fit: related, item: "SCC (social cohesion)"}
+    ahc: {fit: named, item: "Supplemental family and community support (includes a loneliness item; recall)"}
+    prapare: {fit: named, item: "Social integration"}
+    levesque: {fit: related, item: "Ability to reach (social support)"}
+    synonyms: [isolat, lonel, social support, alone]
+  low_literacy_education:
+    hp2030: {fit: named, item: "EAQ (high school graduation; language and literacy)"}
+    ahc: {fit: named, item: "Supplemental education"}
+    prapare: {fit: named, item: "Education"}
+    levesque: {fit: related, item: "Ability to perceive (health literacy)"}
+    synonyms: [educat, school, literacy, illitera]
+  incarceration:
+    hp2030: {fit: named, item: "SCC (incarceration)"}
+    ahc: {fit: none, item: ""}
+    prapare: {fit: named, item: "Optional incarceration history"}
+    levesque: {fit: none, item: ""}
+    synonyms: [incarcerat, prison, jail, criminal]
+
+not_searched:
+  # Framework items with no lexicon category, and why.
+  - {framework: prapare, item: "Race, ethnicity, veteran status, household size, address", reason: "Demographic descriptors, not barriers people describe"}
+  - {framework: prapare, item: "Stress", reason: "Too general to search lexically in interviews about AI"}
+  - {framework: ahc, item: "Physical activity, substance use, mental health", reason: "Health behaviors or conditions rather than barriers to care; mental health care appears as a health anchor"}
+  - {framework: hp2030, item: "Civic participation; environmental conditions; early childhood and higher education enrollment", reason: "Not barriers to care in this dataset's framing"}

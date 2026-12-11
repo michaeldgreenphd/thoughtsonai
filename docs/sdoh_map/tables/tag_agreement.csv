@@ -1,0 +1,7 @@
+barrier,tag,n_keyword,n_tag,n_both,share_of_tag_found_by_keywords,share_of_keyword_hits_with_tag
+language_access,tag_q6_language_barriers,142,1283,27,0.021,0.190
+distrust_discrimination,tag_q6_discrimination,365,3111,69,0.022,0.189
+digital_access,tag_q6_digital_skills,39,7743,6,0.001,0.154
+financial_strain,tag_q6_economy_inequality,4141,15644,1657,0.106,0.400
+cost_affordability,tag_q6_fairer_access,3687,18467,1377,0.075,0.373
+cost_affordability,tag_q8_lower_prices,3687,18859,433,0.023,0.117
