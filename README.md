@@ -66,8 +66,9 @@ The tests need no data. The keyword scripts do; their run order is in
 1. `docs/sdoh_map/MORNING.md`: what the keyword map found, and its limits.
 2. `docs/codebook_v1.md` and `docs/analysis_plan_v1.md`: what is coded, and for
    which interviews.
-3. `docs/issues/`: two starter questions, each with the data fields that apply
-   and a first step.
+3. Issues [#4](https://github.com/michaeldgreenphd/thoughtsonai/issues/4) and
+   [#5](https://github.com/michaeldgreenphd/thoughtsonai/issues/5): two starter
+   questions, each with the data fields that apply and a first step.
 4. `CONTRIBUTING.md`: branches, pull requests, privacy checks and code style,
    before your first pull request.
 5. `docs/medredflag.md`: how this work relates to MedRedFlag.
@@ -76,10 +77,13 @@ The tests need no data. The keyword scripts do; their run order is in
 |---|---|
 | `config/codebook.yaml` | Codebook v1.1, the source of truth for codes |
 | `data/` | Sample ID lists (IDs only) |
-| `docs/` | Codebook copy, analysis plan, MedRedFlag note, issue drafts, keyword-map results |
+| `docs/` | Codebook copy, analysis plan, MedRedFlag note, issue links and drafts, keyword-map results |
 | `scripts/explore/` | Keyword map: lexicon, scan, report, crosswalk, sample comparison |
 | `scripts/privacy_check.py` | Checks run by the pre-commit hook and by CI |
 | `tests/` | Tests run by CI on every pull request |
 
-This repository has no license file yet. Ask the owner before reusing its code
-outside the project.
+The code and documentation in this repository are under the MIT License
+(`LICENSE`), copyright Michael Green. The interviews are Anthropic's, released
+under CC BY 4.0. They are not in this repository, and the MIT License does not
+cover them; the tables and the index in `docs/sdoh_map/` are derived from them,
+so credit Anthropic when you reuse those.
