@@ -1,9 +1,10 @@
 # Quotes from the interviews
 
-The only file in this repository that may quote an interview. The repository
-owner picked these 13 on 2026-12-11 from 64 candidates, which
-`scripts/explore/quote_candidates.py` drew from English interviews and which
-were then narrowed by hand. None comes from an interview with a
+The only file in this repository that may quote an interview. On 2026-12-11
+the repository owner picked 13 barrier quotes from 64 candidates (round 1) and
+6 quotes of AI limited by the real world from 24 candidates (round 2).
+`scripts/explore/quote_candidates.py` drew the candidates from English
+interviews, and they were then narrowed by hand. None comes from an interview with a
 content warning, and none mentions suicide or self-harm, abuse, sexual health,
 substance use, a mental health crisis, immigration status, a named diagnosis,
 a name, a place smaller than a country, an employer, an age or a date.
@@ -26,7 +27,7 @@ blockquote, followed by the line
 ``Interview `ID`, turn N. Category: ... Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.``
 Don't add a quote without the owner's review (see `CONTRIBUTING.md`).
 
-## Quotes
+## Barriers
 
 > I asked AI for counselling simply because I cannot afford a human counsellor.
 
@@ -79,3 +80,29 @@ Interview `r1-011m1z3r`, turn 22. Category: Distrust of clinicians or the system
 > specifically i think hospitals, government agencies etc are not utilising ai to help communicate with people with a language barrier
 
 Interview `r1-3gc10olo`, turn 34. Category: Language barriers and interpreters in care. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+## AI limited by the real world
+
+> Health care would be the best thing to improve. But I hate how overworked docters are becoming because people all call their docters because AI said so.
+
+Interview `r1-qxzco0ff`, turn 24. Category: Waits, appointment availability and workforce shortages. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> Health care, since most doctors are currently using AI yet still charging premium prices.
+
+Interview `r1-2553e2b3`, turn 24. Category: Cost of care, medicines or insurance premiums. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> But it can't change the insurance structure that makes healthcare unaffordable.
+
+Interview `r1-4trojy6a`, turn 22. Category: Cost of care, medicines or insurance premiums. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> I thought I can’t go to a good doctor with my insurance, but then with the help of AI I figured that insurance companies intentionally keeping their registers outdated to make process obscure and convoluted.
+
+Interview `r1-1nsvpu00`, turn 20. Category: Health insurance coverage, denials and authorizations. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> A tool can help explain something like a benefits form, insurance notice, or clinic instruction, but that explanation is only truly useful if the person can also check the official source.
+
+Interview `r1-ob5sm0ui`, turn 26. Category: Health insurance coverage, denials and authorizations. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> Yes for personal or health maybe lookups ai could do but suggestion and treatment plan it's in medical hands. Suppose we put claude or gpt in a bot and live them in village or forest each.
+
+Interview `r1-jxwlfnaw`, turn 24. Category: Distance, rural location and transportation. Type: ai_limited_by_real_world. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
