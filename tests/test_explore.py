@@ -174,3 +174,11 @@ def test_quote_candidates_write_only_under_the_gitignored_folder(tmp_path):
     for bad in [ROOT / "docs" / "_local" / "candidates.csv", ROOT / "_local" / "x.csv", tmp_path / "_local" / "x.csv"]:
         with pytest.raises(SystemExit, match="which git ignores"):
             qc.check_out(bad)
+
+
+def test_barrier_sentences_skip_a_name_after_an_honorific():
+    qc = load("quote_candidates")
+    turn = "I saw Dr. Quillfeather about the long queue. The marmalade clinic bill was far beyond my means."
+    got = list(qc.turn_sentences(turn))
+    assert not any(s.startswith("Quillfeather") for s in got)
+    assert any(s.startswith("The marmalade") for s in got)

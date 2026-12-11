@@ -121,6 +121,13 @@ def sentences(text: str):
             yield s
 
 
+def turn_sentences(text: str):
+    """Sentences of a turn, skipping any that starts right after "Dr." and the like, where it would start with a name."""
+    for m in SENT.finditer(text):
+        if m.group(0).strip() and not HONORIFIC.search(text[: m.start()]):
+            yield m.group(0).strip()
+
+
 def clean_sentence(s: str, max_words: int = MAX_WORDS) -> bool:
     if not MIN_WORDS <= len(s.split()) <= max_words or MARKUP.search(s) or AGE_DATE.search(s):
         return False
@@ -319,7 +326,7 @@ def main():
             text = turns.get(r.id, {}).get(r.turn)
             if not text or r.id in pool or DIAGNOSIS.search(text):
                 continue
-            for s in sentences(text):
+            for s in turn_sentences(text):
                 ns = lexscan.norm(s)
                 if not any(p in terms for p, _, _ in lx.by_lang["en"].finditer(ns)):
                     continue
