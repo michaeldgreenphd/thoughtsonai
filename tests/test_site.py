@@ -129,9 +129,15 @@ def test_coder_setup_matches_the_sample_lists_and_cites_the_draw(site):
     text = " ".join(text_of(section).split())
     documented, marker, gaps = text.partition("not yet documented")
     for detail in ("first 2,500", "first 200", "20261210", "Sonnet 5.5", "Opus 5.5", "Gemini 4 Neon",
-                   "blind", "two interviews, only one model"):
+                   "blind", "Haiku 5.5", "91,835 HEALTH", "Fable 5.2", "positions 0 to 1,099",
+                   "one has none from either model", "Cohen's kappa", "Gwet's AC1",
+                   build.PIPELINE_BRANCH, build.PIPELINE_COMMIT):
         assert detail in documented
-    assert marker and "independently" in gaps and "disagreements" in gaps
+    for code, same, kappa, ac1 in build.CODER_AGREEMENT:
+        assert all(x in documented for x in (code, same, kappa, ac1)), code
+    assert marker and "keyword list" in gaps and "not been measured" in gaps
+    # The pipeline branch and its run outputs are not public: cite them by path, never as a dead link.
+    assert 'href="' + build.BLOB + "out/" not in section and "barriers-pipeline-v1/" not in section
 
 
 def test_methods_links_to_the_full_citation_without_printing_the_author_list(site):

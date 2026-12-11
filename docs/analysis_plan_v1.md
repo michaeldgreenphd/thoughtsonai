@@ -1,9 +1,14 @@
 # Analysis plan v1
 
 Written on 2026-12-11 from `config/codebook.yaml` (v1.1), the other project
-files and the public history of the two sample lists.
+files and the public history of the two sample lists. Sections 2 and 3 were
+then checked against the study's pipeline code and run records.
 
 - **[stated]** means a project file, commit or linked pull request records it.
+- **[pipeline]** means the study's pipeline code or run records state it. They
+  are not yet in this repository: the code is on the unpublished branch
+  `barriers-pipeline-v1` (commit `a774490`), and the run outputs under `out/`
+  stay off GitHub. The coder setup on the Methods page names the file for each.
 - **[observed]** means a measurement from the cited files.
 - **[inferred]** marks my interpretation. Check it before relying on it.
 - **[to fill]** marks information the public repository does not yet document.
@@ -24,30 +29,41 @@ five access dimensions; `ai_role` (only when `barrier_experienced == 1`); `outco
 
 **[stated]** `population: health_interviews  # interviews the healthcare filter
 marked HEALTH (see docs/analysis_plan_v1.md)`. That comment is everything the
-repository says about the filter.
+public repository says about the filter.
+
+**[pipeline]** The filter has two steps.
+
+- **Candidates, without a model.** An interview is a candidate if it carries
+  one of 11 listed health tags, a content warning for a mental health crisis or
+  for drugs or addiction, or (English interviews only) an English health
+  keyword in a participant turn: 109,758 candidates.
+- **Prefilter.** Claude Haiku 5.5 read each candidate whole and labelled it
+  HEALTH or NOT_HEALTH from the participant's words only, saying HEALTH when
+  the words left real doubt. On December 10, 2026 it labelled 109,757
+  candidates, 91,835 of them HEALTH; one had no readable answer. Interviews
+  that were never candidates count as NOT_HEALTH. The 1,458 interviews with the
+  suicide or self-harm content warning went through like the others (1,448
+  HEALTH).
+
+**[to fill]** The code that built the candidate list and its English keyword
+list, which are kept with the local copy of the data. No person has checked the
+labels, and the planned audit of 2,000 NOT_HEALTH interviews has not been run.
 
 **[stated]** Related: `primed` is defined by reference to "the interviewer
 question that names healthcare as an example", and is "filled from the question
 tags where the schema allows; otherwise the coder decides from turn order".
-
-**[to fill]** The filter itself:
-
-- what it reads (participant turns, interviewer turns, Anthropic's tags);
-- how it decides (keywords, a model, people), with the exact rule or prompt and
-  any threshold;
-- when it was run, on which version of the dataset, and by whom;
-- how many of the 187,098 public interviews it marked HEALTH;
-- whether it was checked against human judgment, and how.
+**[pipeline]** In the December runs no rule set it, so `primed` is each coder's
+own judgment.
 
 **[observed]** From `docs/sdoh_map/sample_comparison_coder_vs_health_proxy.md`:
 286 of the 2,500 coder-sample interviews (11.4%) have neither a health-care
 keyword in a participant turn nor any of Anthropic's health tags, using the
 keyword index in `docs/sdoh_map/interview_index.csv.gz`.
 
-**[inferred]** So the HEALTH filter either uses information the keyword index
-does not (for example a model reading the full text), or marks some interviews
-without health content as HEALTH. Reading a few of those 286 locally would tell
-which.
+**[inferred]** The candidate rule is wider than that proxy (109,758 interviews
+against 96,675): it also counts content warnings and tags the proxy may not,
+and the prefilter read the whole interview. Which of these accounts for the 286,
+and whether some of them lack health content, has not been checked.
 
 ## 3. Samples
 
@@ -68,10 +84,14 @@ against 6.3%) and country. Against a health proxy (interviews with any health
 keyword or health tag) only health relevance differs. The 200 differ from the
 2,500 on none of 78 fields. Source: `docs/sdoh_map/sample_comparison_*.md`.
 
-**[to fill]** The sampling algorithm, any stratification or exclusions and
-the blinding procedure are not yet documented. The public record also leaves
-open whether the primary coders worked independently across the full sample,
-how disagreements were handled and which agreement statistics were used.
+**[pipeline]** The order sorts every HEALTH interview, all languages
+together, by the SHA-256 hash of the seed and the ID. Nothing is stratified or
+left out. Positions 0–99 are the dev sample and 100–1,099 the agreement sample.
+Sonnet and Opus coded positions 0–2,499 separately, neither seeing the other's
+codes; Gemini 4 Neon then coded 0–199 without seeing the Claude codes. Claude
+Fable 5.2 settled disputed codes in positions 0–1,099 only. Agreement is Cohen's
+kappa with a bootstrap interval and Gwet's AC1 for each code. Details and
+numbers: the coder setup on the Methods page.
 
 ## 4. Analyses
 

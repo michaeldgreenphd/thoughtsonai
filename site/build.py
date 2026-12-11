@@ -79,6 +79,25 @@ def src(path: str) -> str:
     return f'<a href="{BLOB}{path}"><code>{esc(path)}</code></a>'
 
 
+# The study's pipeline code is on a branch that is not yet public, and its run outputs (under out/) stay off
+# GitHub. The Coder setup cites them by path, without a link, so they can be checked once the branch is published.
+PIPELINE_BRANCH, PIPELINE_COMMIT = "barriers-pipeline-v1", "a774490"
+
+
+def rec(path: str) -> str:
+    """A file in the unpublished pipeline branch or its run outputs: named, not linked."""
+    return f"<code>{esc(path)}</code>"
+
+
+# Sonnet against Opus on the 2,498 interviews both coded on Dec 10 2026, copied from the "coders" section of the
+# pipeline's out/pipeline/report_numbers.json (scripts/report.py). Change these only from a new report.
+CODER_AGREEMENT = [
+    ("barrier_experienced", "97.6%", "0.73 (0.67 to 0.79)", "0.97"),
+    ("barrier_view", "96.5%", "0.80 (0.75 to 0.84)", "0.96"),
+    ("primed", "78.4%", "0.49 (0.46 to 0.53)", "0.63"),
+]
+
+
 def nice_max(v: float) -> float:
     return next(s for s in (1, 2, 5, 10, 20, 40, 50, 100, 200) if s >= v)
 
@@ -658,7 +677,8 @@ def methods() -> str:
 <p>The study owner directs the work and reviews each change before it is merged. The keyword map and this
 site were drafted by Claude, an AI model, in Claude Code sessions. So were the readable copy of the codebook,
 the analysis plan and the MedRedFlag note below. Codex updated the sampling and coding details from the
-project’s public records. Where a document says “I” or “my reading”, that is the model speaking.</p>
+project’s public records. Claude then filled in the <a href="#coders">coder setup</a> from the pipeline's code
+and run records. Where a document says “I” or “my reading”, that is the model speaking.</p>
 <p>The labels behind every precision figure are model output from one of those sessions. No person has graded
 them yet.</p>
 
@@ -700,32 +720,144 @@ wording; it is located in {q6:.1%} of interviews. Coverage by language is in
 {md(DOCS / "codebook_v1.md")}
 
 <h2 id="plan">Analysis plan</h2>
-<p class="secondary">Rendered from {src("docs/analysis_plan_v1.md")}. It records what the repository states and
-marks each gap “to fill”.</p>
+<p class="secondary">Rendered from {src("docs/analysis_plan_v1.md")}. It records what the repository and the
+pipeline's run records state, and marks each gap “to fill”.</p>
 {md(DOCS / "analysis_plan_v1.md")}
 
 <h2 id="coders">Coder setup</h2>
-<p><a href="{REPO}/pull/1">Pull request #1</a> reports that the study put the health interviews in a
-fixed random order using seed <code>20261210</code>. Both samples come from that single list.</p>
+<p>This section comes from the study's pipeline code and run records, which are not yet in this repository.
+The code and prompts are on the unpublished pipeline branch (<code>{PIPELINE_BRANCH}</code>, commit
+<code>{PIPELINE_COMMIT}</code>). The run outputs under <code>out/</code> stay off GitHub because they hold codes
+for individual interviews. The call log, {rec("out/call_log.jsonl")}, records every paid call with its step,
+model, tokens and cost, and no interview text. Each statement below names its source, so it can be checked once the
+branch is published. Only the two ID lists, from <a href="{REPO}/pull/1">pull request #1</a>, are public
+now. The <a href="#keywords">keyword precision check</a> is a separate exercise.</p>
+
+<h3>Which interviews count as health interviews</h3>
+<ol>
+<li><strong>Candidates, without a model.</strong> An interview became a candidate if it carried one of 11
+listed health tags among Anthropic's question tags, a content warning for a mental health crisis or for drugs
+or addiction, or, in English interviews only, an English health keyword in a participant turn. That gave
+109,758 candidates. Source: {rec("docs/data_pipeline.md")}, step 1.</li>
+<li><strong>The HEALTH filter.</strong> Claude Haiku 5.5, at low effort, read each candidate whole and
+labelled it HEALTH or NOT_HEALTH from the participant's words only. Where the words left real doubt, the
+prompt said HEALTH. On December 10, 2026 it labelled 109,757 candidates: 91,835 HEALTH and 17,922
+NOT_HEALTH. One had no readable answer after two tries. Interviews that were never candidates count as
+NOT_HEALTH. Sources: {rec("scripts/prefilter.py")}, {rec("prompts/prefilter_prompt_v2.md")}, the
+<code>prefilter</code> section of {rec("out/pipeline/report_numbers.json")} and the
+<code>prefilter_full</code> rows of the call log.</li>
+<li><strong>Flagged interviews.</strong> Interviews with the suicide or self-harm content warning went to the
+filter like any other: 1,448 of the 1,458 are HEALTH. Sources: the <code>prefilter</code> block of
+{rec("config/study.yaml")} and the <code>prefilter</code> section of
+{rec("out/pipeline/report_numbers.json")}.</li>
+<li><strong>No check by people yet.</strong> No person has checked the HEALTH labels. The planned audit,
+which would code 2,000 NOT_HEALTH interviews to estimate what the filter missed, has not been run, and the
+call log has no such step. Source: {rec("docs/data_pipeline.md")}, “Not built yet”.</li>
+</ol>
+
+<h3>Order and samples</h3>
+<p>Every HEALTH interview, in all languages together, sits in one fixed order, sorted by the SHA-256 hash of
+the seed <code>20261210</code> and the interview ID. Nothing is stratified, and no HEALTH interview is left
+out of the order. Positions 0 to 99 are the dev sample and positions 100 to 1,099 the agreement sample; the
+rest follow. Any first N positions form a simple random sample of HEALTH interviews. Sources:
+{rec("src/barriers/sample.py")}, <code>study_order</code> in {rec("src/barriers/pipeline.py")} and the
+<code>samples</code> block of {rec("config/study.yaml")}.</p>
 <ul>
-<li><strong>Coding sample.</strong> Claude Sonnet 5.5 and Claude Opus 5.5 each coded the
-<a href="{BLOB}data/sample_ids_coder.txt">first 2,500 interviews</a>. For two interviews, only one
-model returned a usable coding.</li>
-<li><strong>Blind comparison.</strong> To measure agreement, Gemini 4 Neon joined the two Claude models
-as a third coder. All three coded the <a href="{BLOB}data/sample_ids_blind200.txt">first 200 interviews</a>
-blind. The 200 IDs match the start of the larger sample in order.</li>
+<li><strong>Coding sample.</strong> The <a href="{BLOB}data/sample_ids_coder.txt">first 2,500
+interviews</a>, positions 0 to 2,499, including the dev sample.</li>
+<li><strong>Blind comparison sample.</strong> The <a href="{BLOB}data/sample_ids_blind200.txt">first 200
+interviews</a>, positions 0 to 199: the 100 dev positions and the first 100 of the agreement sample. The 200
+IDs match the start of the larger list in order.</li>
 </ul>
-<p><a href="#codebook">Codebook v1.1</a> specifies one row per interview and uses only the participant’s
-turns as evidence. The public sample lists contain IDs only. The <a href="#keywords">keyword precision
-check</a> is a separate exercise.</p>
-<h3>What is not yet documented</h3>
+
+<h3>The coders, and what each could see</h3>
 <ul>
-<li>How the HEALTH filter selected interviews, how the order was generated and whether any groups
-were sampled separately or excluded.</li>
-<li>Whether the two Claude models coded independently across the full sample and what each model could
-see during blind coding.</li>
-<li>Whether a person or model settled disagreements, how final codes were chosen and which agreement
-statistics were used.</li>
+<li><strong>Two Claude coders.</strong> On December 10, 2026, Claude Sonnet 5.5 and Claude Opus 5.5 each
+coded positions 0 to 2,499 at low effort. Each request held only coder prompt v1, codebook v1 and one whole
+interview, with a JSON schema for the answer. Neither model saw the other's codes. Sources:
+{rec("scripts/code_interviews.py")}, {rec("src/barriers/code_llm.py")}, {rec("prompts/coder_prompt_v1.md")},
+the <code>coders</code> block of {rec("config/study.yaml")} and the <code>coder_pilot</code> rows of the call
+log.</li>
+<li><strong>Separate, but from one company.</strong> Both coders are Claude models. They can share a mistake
+more easily than models from two companies, so their agreement says less than it would otherwise. Source:
+the <code>coders</code> block of {rec("config/study.yaml")}.</li>
+<li><strong>Codings that passed validation.</strong> Sonnet's coding passed for 2,499 interviews and Opus's
+for 2,498; both passed for the same 2,498. One interview has a coding from Sonnet only, and one has none from
+either model. Source: the <code>coders</code> section of {rec("out/pipeline/report_numbers.json")}. An
+earlier version of this page, and pull request #1, said that two interviews each had a coding from only one
+model.</li>
+<li><strong>A third coder from another company.</strong> Gemini 4 Neon (<code>gemini-4-neon-xhigh</code>)
+then coded positions 0 to 199. It received the same coder prompt v1, codebook v1 and interview, and never saw
+the Claude codes. All 200 of its codings passed validation. Sources: {rec("scripts/gemini_addon.py")} and
+{rec("out/gemini/agreement.json")}. Each of its calls is logged in {rec("out/gemini/calls.jsonl")}.</li>
+<li><strong>What “blind” means here.</strong> No coder saw another coder's codes. The Claude codings of the
+200 are the first 200 of their 2,500, not a separate run.</li>
+</ul>
+
+<h3>Settling disagreements</h3>
+<ul>
+<li><strong>Who settled, and where.</strong> Claude Fable 5.2, at medium effort, settled disputed codes only
+in positions 0 to 1,099, the dev and agreement samples together. The pipeline branch's analysis plan names
+only the 1,000-interview agreement sample; the run also covered the 100 dev positions. Sources:
+{rec("scripts/settle.py")} and the <code>adjudicator</code> block of {rec("config/study.yaml")}.</li>
+<li><strong>What it saw.</strong> The codebook, the interview and only the disputed codes, with the two
+values labelled Coder 1 and Coder 2 in an order drawn at random for each interview. It could choose either
+value or neither. Sources: {rec("prompts/adjudicator_prompt_v1.md")} and {rec("src/barriers/code_llm.py")}.</li>
+<li><strong>What it did.</strong> On December 10, 310 interviews in those positions had at least one disputed
+code. Fable settled all 310, covering 573 disputed codes. It chose Opus's value 454 times (79%) and Sonnet's
+119 times, and never chose neither. The pipeline branch's analysis plan asks for any share above 65% to be
+reported. Sources: the <code>tie_breaks</code> section of {rec("out/pipeline/report_numbers.json")} and the
+<code>tie_breaks</code> rows of the call log.</li>
+<li><strong>Final codes.</strong> A value both coders gave stands. Inside positions 0 to 1,099 a disputed code
+takes Fable's value. Past position 1,099 nothing is settled: both codings are kept, and prevalence is reported
+as a range from “both coders said yes” to “either coder said yes”. Sources: {rec("scripts/settle.py")} and
+<code>prevalence_section</code> in {rec("scripts/report.py")}.</li>
+<li><strong>The codebook v1.1 recode.</strong> On December 11, both Claude coders recoded positions 0 to 199
+with coder prompt v2 and codebook v1.1. 64 interviews had a disputed code. Fable settled 53 before the run's
+$6 cap was reached, and 11 remain unsettled. Sources: {rec("scripts/recode_compare.py")},
+{rec("out/pipeline/RECODE_V1_1.md")} and the <code>code_v1_1</code> and <code>settle_v1_1</code> rows of the
+call log.</li>
+<li><strong>No step for people yet.</strong> The pipeline has no step in which a person reviews codes or
+Fable's decisions. The pipeline branch's analysis plan records the study owner's decision to have no
+human-coded reference sample for now. Source: {rec("docs/analysis_plan_v1.md")} on the pipeline branch,
+“Validation without a human gold sample”.</li>
+</ul>
+
+<h3>Agreement statistics</h3>
+<p>{rec("scripts/report.py")}, with {rec("src/barriers/agreement.py")}, reports for each yes-or-no code the
+share of identical answers, Cohen's kappa with a 95% percentile bootstrap interval (500 resamples of
+interviews, seed <code>20261210</code>) and Gwet's AC1, which depends less on how rare a code is.
+<code>ai_role</code> and <code>outcome</code> are compared by the share of identical answers. These figures
+measure agreement between coders, not whether the codes are right.</p>
+{table("Agreement between Claude Sonnet 5.5 and Claude Opus 5.5, December 10, 2026, coder prompt v1 "
+       "(n = 2,498 interviews coded by both)",
+       [("Code", "text"), ("Same answer", "num"), ("Cohen's kappa (95% interval)", "num"), ("Gwet's AC1", "num")],
+       [[f"<code>{c}</code>", same, k, ac1] for c, same, k, ac1 in CODER_AGREEMENT], "w-56")}
+<p>The two coders disagreed on at least one code in 745 of the 2,498 interviews (29.8%). They gave the same
+<code>ai_role</code> in 97.4% and the same <code>outcome</code> in 97.7%; under codebook v1,
+<code>outcome</code> was coded only for an experienced barrier. Source: the <code>coders</code> section of
+{rec("out/pipeline/report_numbers.json")}.</p>
+<p>For the 200, {rec("scripts/gemini_addon.py")} compares Gemini with the Claude value (the shared value, or
+Fable's where it settled one) and leaves out codes still in dispute. It reports Cohen's kappa for each pair
+and Fleiss' kappa across all three, without intervals. Claude against Gemini: <code>barrier_experienced</code>
+0.72, <code>barrier_view</code> 0.77 and <code>primed</code> 0.93. Fleiss' kappa: 0.75, 0.80 and 0.71. On
+<code>primed</code>, Gemini agreed with Opus (0.93) far more than with Sonnet (0.58). Source:
+{rec("out/gemini/agreement.json")}. After the v1.1 recode, kappa on <code>outcome</code> rose from 0.61 to 0.86
+for Sonnet against Opus, and from 0.19 to 0.87 for Claude against Gemini. Source:
+{rec("out/pipeline/RECODE_V1_1.md")}.</p>
+<p>The pipeline branch's analysis plan counts a code as a primary result only if, among other conditions, the
+two coders reach a kappa of at least 0.70 and each coder reaches at least 0.80 against its own repeat runs.
+The repeat runs and the planted-barrier checks have not been run, and the call log has no such steps, so no
+code has met that bar yet. Source: {rec("docs/analysis_plan_v1.md")} on the pipeline branch, “When a category
+counts as primary”.</p>
+
+<h3>What is not yet documented or measured</h3>
+<ul>
+<li>The code that built the candidate list, and its English health keyword list, are kept with the local
+copy of the data, outside the pipeline branch.</li>
+<li>How many health interviews the HEALTH filter misses, and how many it admits without health content, has
+not been measured.</li>
+<li>None of the sources above can yet be checked from this repository.</li>
 </ul>
 
 <h2 id="bench">Bench after MedRedFlag</h2>
