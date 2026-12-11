@@ -44,10 +44,26 @@ interview text:
 python scripts/privacy_check.py --all --against-data scripts/explore/_local/raw/transcripts.parquet
 ```
 
-It fails if any tracked file shares 10 consecutive words with a participant turn
-(about 1 to 2 minutes). CI runs the same check. It prints file and line only. To
-see the matching words on your own machine, add `--show`; never paste them
-anywhere.
+It fails if any tracked file contains 10 consecutive words that also appear, in
+the same order, in a participant turn. How the words are compared:
+
+- Each file is read as one text, not line by line, so a quote still matches
+  when it is wrapped over lines, split across bullets, or broken by bold or
+  italics.
+- Files and participant turns get the same treatment: NFKC normalization,
+  lowercase, and a word is a run of letters and digits. Line breaks,
+  punctuation and markdown symbols (`*`, `_`, `#`, `>`, `|`, `-`, backticks)
+  are ignored. An apostrophe or hyphen splits a word in two, on both sides.
+- Any changed, added or dropped word breaks the run, and so does anything that
+  adds words inside a quote, such as a link URL.
+- Only text files are read (`.md`, `.py`, `.csv`, `.txt`, `.yaml`, `.json` and
+  similar, and files with no extension). Compressed files such as `.csv.gz`,
+  binary files and files over 20 MB are not. Interviewer turns are not compared, and the check skips its own
+  script and tests.
+
+It takes about 1 to 2 minutes. CI runs the same check. It prints the file and
+the line where the matching run starts, never the words. To see the matching
+words on your own machine, add `--show`; never paste them anywhere.
 
 The checks can't catch everything: paraphrase, a name inside a short phrase,
 Japanese or Chinese text, and screenshots all get through. So also check by eye

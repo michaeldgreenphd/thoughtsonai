@@ -25,8 +25,10 @@ jobs:
 
   no-interview-text:
     # Downloads the public interviews (CC BY 4.0) and fails if any tracked file
-    # shares 10 consecutive words with a participant turn. Only file and line
-    # are printed, never the words, so the log stays free of interview text.
+    # shares 10 consecutive words with a participant turn, compared across line
+    # breaks and ignoring case, punctuation and markdown (see CONTRIBUTING.md).
+    # Only file and line are printed, never the words, so the log stays free of
+    # interview text.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -27,6 +27,14 @@ Keyword map of all 187,098 public interviews (Anthropic, released December 10,
   comment (and a README line) saying they are Anthropic's scripted interviewer
   questions, used only to find where Q6 and Q7 start, with no participant text.
 
+## Update after the Codex review of PR #2
+
+- **[changed]** Section 5 counts each candidate turn once. Shares moved by at
+  most 3.5 points (immigration status, 60% to 57%) and the section's
+  conclusions held. Changed shares are marked with their old value there and
+  in `results.md`; `tables/barrier_overall_changes.csv` lists all 112 changed
+  numbers. No other table, figure or the index changed.
+
 ## What people say gets in the way of care
 
 People in these interviews more often name a barrier as something they want AI
@@ -332,33 +340,41 @@ both located). The baseline is where the same kind of text falls anyway: 57% of
 health-anchored participant turns and 92% of all participant turns are outside
 Q6.
 
+**[changed]** Each candidate turn now counts once. The first version counted a
+turn once per matching term, so turns with several terms weighed more, while the
+baselines count turns (found in the Codex review of PR #2). Shares marked *(was
+...)* show the old value; rows are re-sorted by the new value. The largest change
+is immigration status, from 60% to 57%, level with its baseline. The conclusions
+below did not change. `tables/barrier_overall_changes.csv` lists every changed
+number, including the per-question turn counts.
+
 | Category | Kind | Candidate turns outside Q6 | Baseline |
 |---|---|---:|---:|
 | Utility bills and shutoffs | social need | 92% | 92% |
 | Loneliness and lack of social support | social need | 92% | 92% |
-| Interpersonal violence and safety at home | social need | 88% | 92% |
+| Interpersonal violence and safety at home | social need | 89% (was 88%) | 92% |
 | Unemployment and job loss | social need | 84% | 92% |
 | Incarceration and criminal-legal history | social need | 79% | 92% |
-| Housing instability, homelessness and housing cost | social need | 72% | 92% |
-| Caregiving duties and child or elder care | social need | 72% | 92% |
+| Caregiving duties and child or elder care | social need | 73% (was 72%) | 92% |
+| Housing instability, homelessness and housing cost | social need | 73% (was 72%) | 92% |
 | Stigma, shame or fear of being judged when seeking care | access | 71% | 57% |
-| Poverty, low income, debt and cost of living | social need | 66% | 92% |
 | Language barriers and interpreters in care | access | 66% | 57% |
+| Poverty, low income, debt and cost of living | social need | 66% | 92% |
 | Low literacy or limited schooling | social need | 64% | 92% |
-| Not listened to, rushed visits, dismissed by clinicians | access | 63% | 57% |
+| Not listened to, rushed visits, dismissed by clinicians | access | 64% (was 63%) | 57% |
 | Food insecurity and hunger | social need | 62% | 92% |
-| Immigration status, visas and fear linked to status | access | 60% | 57% |
-| Distrust of clinicians or the system, discrimination | access | 58% | 57% |
-| Understanding results and jargon, knowing where to go | access | 57% | 57% |
+| Distrust of clinicians or the system, discrimination | access | 60% (was 58%) | 57% |
+| Understanding results and jargon, knowing where to go | access | 60% (was 57%) | 57% |
+| Immigration status, visas and fear linked to status | access | 57% (was 60%) | 57% |
 | Time off work, clinic hours and time constraints | access | 54% | 57% |
-| Health insurance coverage, denials and authorizations | access | 46% | 57% |
-| Disability and physical or sensory accessibility | access | 45% | 57% |
+| Health insurance coverage, denials and authorizations | access | 47% (was 46%) | 57% |
+| Disability and physical or sensory accessibility | access | 44% (was 45%) | 57% |
 | Misdiagnosis, errors and care that did not fit the need | access | 43% | 57% |
 | Internet, device or digital-skill barriers | access | 42% | 57% |
 | Distance, rural location and transportation | access | 34% | 57% |
-| Cost of care, medicines or insurance premiums | access | 30% | 57% |
-| Paperwork, referrals and administrative hurdles in care | access | 19% | 57% |
-| Waits, appointment availability and workforce shortages | access | 18% | 57% |
+| Cost of care, medicines or insurance premiums | access | 31% (was 30%) | 57% |
+| Paperwork, referrals and administrative hurdles in care | access | 20% (was 19%) | 57% |
+| Waits, appointment availability and workforce shortages | access | 17% (was 18%) | 57% |
 
 ![Outside Q6](figures/fig5_outside_q6.png)
 

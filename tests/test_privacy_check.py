@@ -62,3 +62,55 @@ def test_forbidden_paths():
 def test_shingles_are_ten_words():
     s = list(pc.shingles("one two three four five six seven eight nine ten eleven"))
     assert len(s) == 2 and s[0].split()[0] == "one"
+
+
+# --against-data on a tiny synthetic interview file. The quote below is invented.
+QUOTE = "the quiet lighthouse keeper counted every passing ship before dawn each morning"
+
+
+def data_file(tmp_path, role="user", text=QUOTE):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    turns = [{"idx": 0, "role": "assistant", "text": "What would you like to change?"},
+             {"idx": 1, "role": role, "text": text}]
+    path = tmp_path / "interviews.parquet"
+    pq.write_table(pa.table({"id": ["r1-test"], "turns": [turns]}), path)
+    return path
+
+
+def against(tmp_path, doc, **kw):
+    return pc.check_against_data({"docs/note.md": doc}, data_file(tmp_path, **kw), show=False)
+
+
+def test_quote_on_one_line_fails(tmp_path):
+    out = against(tmp_path, f"Intro line.\n{QUOTE}\n")
+    assert len(out) == 1 and out[0].startswith("docs/note.md:2:")
+    assert "lighthouse" not in out[0]  # the words are never printed without --show
+
+
+def test_quote_wrapped_over_two_lines_fails(tmp_path):
+    w = QUOTE.split()
+    out = against(tmp_path, "Intro line.\n" + " ".join(w[:6]) + "\n" + " ".join(w[6:]) + "\n")
+    assert len(out) == 1 and out[0].startswith("docs/note.md:2:")
+
+
+def test_quote_broken_by_bold_fails(tmp_path):
+    doc = "The quiet lighthouse **keeper counted** every passing ship before dawn, each morning.\n"
+    assert len(against(tmp_path, doc)) == 1
+
+
+def test_quote_broken_by_bullet_fails(tmp_path):
+    doc = "Notes:\n\n- The quiet lighthouse keeper counted\n- _every_ passing ship before dawn each morning\n"
+    out = against(tmp_path, doc)
+    assert len(out) == 1 and out[0].startswith("docs/note.md:3:")
+
+
+def test_nine_words_or_interviewer_text_pass(tmp_path):
+    nine = " ".join(QUOTE.split()[:9])
+    assert against(tmp_path, nine + " and then something else entirely\n") == []
+    assert against(tmp_path, QUOTE + "\n", role="assistant") == []
+
+
+def test_words_are_normalized():
+    assert pc.words("**Keeper**, counted_every #ship | `dawn`") == ["keeper", "counted", "every", "ship", "dawn"]

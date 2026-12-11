@@ -11,32 +11,33 @@ characters (30 for Japanese and Chinese, 60 for Korean). "Health term in same
 turn" is the looser rule, shown for comparison. **Precision is PROVISIONAL: one model labeller, no human check.** Strict precision counts hand-checked
 hits that state the barrier as experienced or as a present fact; lenient adds
 hits that only imply it (a wish or proposal). Candidate turns outside Q6 are
-among interviews where both the Q6 and Q7 prompts were located.
+among interviews where both the Q6 and Q7 prompts were located, and a turn with
+several matching terms counts once. Shares marked *(was ...)* changed from the previous run; `tables/barrier_overall_changes.csv` lists every changed number with its earlier value, and MORNING.md section 5 gives the reason.
 
 | Category | Kind | Any hit | Health term in same turn | Candidates (health term nearby) | Per 1,000 | Candidate turns outside Q6 | English strict precision (PROVISIONAL) (95% CI, n) | Lenient (PROVISIONAL) | Personal share of strict (PROVISIONAL) |
 |---|---|---|---|---|---|---|---|---|---|
 | Unemployment and job loss | social need | 7,364 | 7,364 | 7,364 | 39.4 | 84% | 0.45 (0.26-0.66, n=20) | 0.60 | 78% |
 | Poverty, low income, debt and cost of living | social need | 4,141 | 4,141 | 4,141 | 22.1 | 66% | 0.35 (0.18-0.57, n=20) | 0.95 | 29% |
-| Cost of care, medicines or insurance premiums | access | 42,799 | 5,839 | 3,687 | 19.7 | 30% | 0.15 (0.05-0.36, n=20) | 0.70 | 0% |
+| Cost of care, medicines or insurance premiums | access | 42,799 | 5,839 | 3,687 | 19.7 | 31% (was 30%) | 0.15 (0.05-0.36, n=20) | 0.70 | 0% |
 | Loneliness and lack of social support | social need | 3,349 | 3,349 | 3,349 | 17.9 | 92% | 0.75 (0.53-0.89, n=20) | 0.95 | 67% |
 | Food insecurity and hunger | social need | 2,549 | 2,549 | 2,549 | 13.6 | 62% | 0.30 (0.15-0.52, n=20) | 0.80 | 17% |
-| Housing instability, homelessness and housing cost | social need | 1,608 | 1,608 | 1,608 | 8.6 | 72% | 0.30 (0.15-0.52, n=20) | 0.55 | 33% |
-| Health insurance coverage, denials and authorizations | access | 3,812 | 1,751 | 1,539 | 8.2 | 46% | 0.47 (0.27-0.68, n=19) | 0.89 | 67% |
-| Caregiving duties and child or elder care | social need | 1,480 | 1,480 | 1,480 | 7.9 | 72% | 0.25 (0.11-0.47, n=20) | 0.50 | 100% |
-| Understanding results and jargon, knowing where to go | access | 15,366 | 2,132 | 1,256 | 6.7 | 57% | 0.40 (0.22-0.61, n=20) | 0.65 | 38% |
+| Housing instability, homelessness and housing cost | social need | 1,608 | 1,608 | 1,608 | 8.6 | 73% (was 72%) | 0.30 (0.15-0.52, n=20) | 0.55 | 33% |
+| Health insurance coverage, denials and authorizations | access | 3,812 | 1,751 | 1,539 | 8.2 | 47% (was 46%) | 0.47 (0.27-0.68, n=19) | 0.89 | 67% |
+| Caregiving duties and child or elder care | social need | 1,480 | 1,480 | 1,480 | 7.9 | 73% (was 72%) | 0.25 (0.11-0.47, n=20) | 0.50 | 100% |
+| Understanding results and jargon, knowing where to go | access | 15,366 | 2,132 | 1,256 | 6.7 | 60% (was 57%) | 0.40 (0.22-0.61, n=20) | 0.65 | 38% |
 | Low literacy or limited schooling | social need | 1,054 | 1,054 | 1,054 | 5.6 | 64% | 0.30 (0.15-0.52, n=20) | 0.55 | 33% |
 | Incarceration and criminal-legal history | social need | 858 | 858 | 858 | 4.6 | 79% | 0.06 (0.01-0.28, n=16) | 0.19 | 100% |
-| Waits, appointment availability and workforce shortages | access | 3,594 | 1,018 | 763 | 4.1 | 18% | 0.45 (0.26-0.66, n=20) | 0.80 | 33% |
-| Paperwork, referrals and administrative hurdles in care | access | 3,675 | 1,032 | 756 | 4.0 | 19% | 0.35 (0.18-0.57, n=20) | 0.85 | 0% |
+| Waits, appointment availability and workforce shortages | access | 3,594 | 1,018 | 763 | 4.1 | 17% (was 18%) | 0.45 (0.26-0.66, n=20) | 0.80 | 33% |
+| Paperwork, referrals and administrative hurdles in care | access | 3,675 | 1,032 | 756 | 4.0 | 20% (was 19%) | 0.35 (0.18-0.57, n=20) | 0.85 | 0% |
 | Distance, rural location and transportation | access | 7,668 | 1,114 | 577 | 3.1 | 34% | 0.15 (0.05-0.36, n=20) | 0.65 | 33% |
 | Utility bills and shutoffs | social need | 456 | 456 | 456 | 2.4 | 92% | 0.40 (0.22-0.61, n=20) | 0.80 | 62% |
-| Interpersonal violence and safety at home | social need | 422 | 422 | 422 | 2.3 | 88% | 0.35 (0.18-0.57, n=20) | 0.65 | 100% |
+| Interpersonal violence and safety at home | social need | 422 | 422 | 422 | 2.3 | 89% (was 88%) | 0.35 (0.18-0.57, n=20) | 0.65 | 100% |
 | Misdiagnosis, errors and care that did not fit the need | access | 883 | 465 | 407 | 2.2 | 43% | 0.50 (0.30-0.70, n=20) | 0.60 | 30% |
-| Disability and physical or sensory accessibility | access | 3,455 | 717 | 407 | 2.2 | 45% | 0.45 (0.26-0.66, n=20) | 0.95 | 89% |
-| Distrust of clinicians or the system, discrimination | access | 6,543 | 762 | 365 | 2.0 | 58% | 0.15 (0.05-0.36, n=20) | 0.65 | 67% |
-| Not listened to, rushed visits, dismissed by clinicians | access | 8,812 | 725 | 344 | 1.8 | 63% | 0.35 (0.17-0.59, n=17) | 0.41 | 50% |
+| Disability and physical or sensory accessibility | access | 3,455 | 717 | 407 | 2.2 | 44% (was 45%) | 0.45 (0.26-0.66, n=20) | 0.95 | 89% |
+| Distrust of clinicians or the system, discrimination | access | 6,543 | 762 | 365 | 2.0 | 60% (was 58%) | 0.15 (0.05-0.36, n=20) | 0.65 | 67% |
+| Not listened to, rushed visits, dismissed by clinicians | access | 8,812 | 725 | 344 | 1.8 | 64% (was 63%) | 0.35 (0.17-0.59, n=17) | 0.41 | 50% |
 | Stigma, shame or fear of being judged when seeking care | access | 5,963 | 752 | 309 | 1.7 | 71% | 0.25 (0.11-0.47, n=20) | 0.35 | 0% |
-| Immigration status, visas and fear linked to status | access | 3,406 | 412 | 197 | 1.1 | 60% | 0.10 (0.03-0.30, n=20) | 0.20 | 50% |
+| Immigration status, visas and fear linked to status | access | 3,406 | 412 | 197 | 1.1 | 57% (was 60%) | 0.10 (0.03-0.30, n=20) | 0.20 | 50% |
 | Language barriers and interpreters in care | access | 2,878 | 301 | 142 | 0.8 | 66% | 0.25 (0.11-0.47, n=20) | 0.70 | 80% |
 | Time off work, clinic hours and time constraints | access | 888 | 105 | 68 | 0.4 | 54% | 0.50 (0.15-0.85, n=4) | 0.75 | 100% |
 | Internet, device or digital-skill barriers | access | 1,158 | 121 | 39 | 0.2 | 42% | 0.10 (0.03-0.30, n=20) | 0.25 | 0% |
