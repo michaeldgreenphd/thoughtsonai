@@ -106,3 +106,20 @@ def test_precision_needs_labels_when_model_file_missing(tmp_path):
     report.RELABEL = tmp_path / "relabel"
     report.HIDDEN_LABELS = tmp_path / "missing.csv"
     assert report.precision_table(None)[1] == "none"
+
+
+def test_outside_q6_share_counts_each_turn_once():
+    # one Q6 turn with nine matching terms and one turn outside Q6 with one: 50%, not 10%
+    import pandas as pd
+
+    report = load("report")
+    lx = {"barriers": {"cost_affordability": {"label": "Cost", "kind": "access", "requires_health_anchor": True}}}
+    iv = pd.DataFrame({"id": ["r1-a"], "language": ["en"], "q7_turn": [9],
+                       **{f"user_turns_{s}": [1] for s in ("pre", "q6", "q7", "q8p")},
+                       **{f"health_turns_{s}": [1] for s in ("pre", "q6", "q7", "q8p")}})
+    ht = pd.DataFrame({"id": "r1-a", "barrier": "cost_affordability", "cand": True, "cand_loose": True,
+                       "turn": [5] * 9 + [11], "seg": ["q6"] * 9 + ["q7"], "start": range(10)})
+    wide = pd.DataFrame({"cost_affordability": ["both"]}, index=["r1-a"])
+    row = report.barrier_overall(lx, iv, ht, wide, pd.DataFrame()).iloc[0]
+    assert row.share_turns_outside_q6 == 0.5
+    assert (row.turns_q6, row.turns_q7) == (1, 1)

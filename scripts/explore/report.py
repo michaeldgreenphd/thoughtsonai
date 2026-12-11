@@ -16,8 +16,8 @@ text leaves _local/.
 
 from __future__ import annotations
 
+import argparse
 import math
-import sys
 from pathlib import Path
 
 import matplotlib
@@ -241,11 +241,14 @@ def barrier_overall(lx, iv, ht, wide, prec):
         h = ht[ht.barrier == b]
         c = h[h.cand]
         cs = c[c.id.isin(iv.loc[segd, "id"])]
+        # one row per candidate turn: a turn with several matching terms counts once,
+        # so the shares below are comparable with the turn-based baselines
+        ct = cs.drop_duplicates(["id", "turn"])
         col = wide[b] if b in wide else pd.Series(dtype=object)
         n_c = int(col.notna().sum())
         locs = col.value_counts()
         n_seg = int(locs.get("q6", 0) + locs.get("out", 0) + locs.get("both", 0))
-        turn_out = (cs.seg.isin(OUTSIDE)).sum() / max(1, len(cs))
+        turn_out = (ct.seg.isin(OUTSIDE)).sum() / max(1, len(ct))
         pr = prec[(prec.barrier == b) & (prec.lang == "en")] if len(prec) else pd.DataFrame()
         po = prec[(prec.barrier == b) & (prec.lang == "other")] if len(prec) else pd.DataFrame()
         en_ids = set(iv.loc[iv.language == "en", "id"])
@@ -266,10 +269,10 @@ def barrier_overall(lx, iv, ht, wide, prec):
                 "share_interviews_outside_only": locs.get("out", 0) / n_seg if n_seg else np.nan,
                 "share_turns_outside_q6": turn_out,
                 "baseline_turns_outside_q6": base_health if meta["requires_health_anchor"] else base_all,
-                "turns_pre_q6": int((cs.seg == "pre").sum()),
-                "turns_q6": int((cs.seg == "q6").sum()),
-                "turns_q7": int((cs.seg == "q7").sum()),
-                "turns_q8_q9": int((cs.seg == "q8p").sum()),
+                "turns_pre_q6": int((ct.seg == "pre").sum()),
+                "turns_q6": int((ct.seg == "q6").sum()),
+                "turns_q7": int((ct.seg == "q7").sum()),
+                "turns_q8_q9": int((ct.seg == "q8p").sum()),
                 "precision_en": float(pr.precision.iloc[0]) if len(pr) else np.nan,
                 "precision_en_low": float(pr.ci_low.iloc[0]) if len(pr) else np.nan,
                 "precision_en_high": float(pr.ci_high.iloc[0]) if len(pr) else np.nan,
@@ -541,7 +544,29 @@ def fig_outside_q6(oq, path):
 # --------------------------------------------------------------------------
 
 
+def changes_from(was, overall):
+    """Every number in barrier_overall that differs from an earlier copy of the table."""
+    old = was.set_index("barrier")
+    new = overall.set_index("barrier")
+    rows = []
+    for b in new.index.intersection(old.index):
+        for c in new.columns.intersection(old.columns):
+            o, n = old.at[b, c], new.at[b, c]
+            if isinstance(n, str) or (pd.isna(o) and pd.isna(n)):
+                continue
+            if pd.isna(o) or pd.isna(n) or round(float(o), 4) != round(float(n), 4):
+                rows.append({"barrier": b, "column": c, "was": o, "now": n})
+    return pd.DataFrame(rows, columns=["barrier", "column", "was", "now"])
+
+
 def main():
+    ap = argparse.ArgumentParser(description="Tables, figures, index and results.md from the keyword scan.")
+    ap.add_argument("--allow-missing-labels", action="store_true",
+                    help="write the other outputs without precision columns when no labels are found")
+    ap.add_argument("--was", type=Path, metavar="CSV",
+                    help="an earlier tables/barrier_overall.csv: mark changed outside-Q6 shares in results.md "
+                         "as 'new (was old)' and list every changed number in tables/barrier_overall_changes.csv")
+    a = ap.parse_args()
     style()
     TAB.mkdir(parents=True, exist_ok=True)
     FIG.mkdir(parents=True, exist_ok=True)
@@ -553,7 +578,7 @@ def main():
     global CB_STATUS
     CB_STATUS = codebook_status(barriers)
     prec, prec_source = precision_table(lx)
-    if prec_source == "none" and "--allow-missing-labels" not in sys.argv:
+    if prec_source == "none" and not a.allow_missing_labels:
         raise SystemExit(
             f"Precision labels not found at {HIDDEN_LABELS.relative_to(ROOT)} (gitignored; the model's labels are\n"
             "not in the repository so the re-label stays blind). Ask the repository owner for the file, or\n"
@@ -564,6 +589,9 @@ def main():
         prec.to_csv(TAB / "precision.csv", index=False, float_format="%.3f")
 
     overall = barrier_overall(lx, iv, ht, wide, prec)
+    if a.was:
+        was = pd.read_csv(a.was)  # read before overwriting, in case --was names the same file
+        changes_from(was, overall).to_csv(TAB / "barrier_overall_changes.csv", index=False, float_format="%.4f")
     overall.to_csv(TAB / "barrier_overall.csv", index=False, float_format="%.4f")
 
     langs = [l for l in LANG_NAMES]
@@ -666,7 +694,8 @@ def main():
     )
 
     # ---------------- results.md ----------------
-    write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source)
+    write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source,
+                  was if a.was else None)
     print("done:", N, "interviews")
 
 
@@ -683,7 +712,7 @@ def md_table(df, cols, fmt=None, header=None):
     return "\n".join(lines)
 
 
-def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source="model"):
+def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segcov, prec, idx, prec_source="model", was=None):
     pv = " (PROVISIONAL)" if prec_source == "model" else ""
     N = len(iv)
     lab = {b: v["label"] for b, v in lx["barriers"].items()}
@@ -694,10 +723,21 @@ def write_results(lx, iv, overall, by_lang, by_country, within, co, tn, ta, segc
     o["kind"] = o.kind.str.replace("_", " ")
     o["lenient"] = o.precision_en_lenient.map(lambda v: f"{v:.2f}" if pd.notna(v) else "")
     o["personal"] = o.personal_share_en.map(lambda v: f"{v:.0%}" if pd.notna(v) else "")
+    o["outside_q6"] = o.share_turns_outside_q6.map(lambda v: f"{v:.0%}" if pd.notna(v) else "")
+    marked = 0
+    if was is not None:
+        old = was.set_index("barrier").share_turns_outside_q6
+        for i, r in o.iterrows():
+            if r.barrier in old.index and pd.notna(old[r.barrier]) and f"{old[r.barrier]:.0%}" != r.outside_q6:
+                o.at[i, "outside_q6"] = f"{r.outside_q6} (was {old[r.barrier]:.0%})"
+                marked += 1
+    was_note = (" Shares marked *(was ...)* changed from the previous run; `tables/barrier_overall_changes.csv`"
+                " lists every changed number with its earlier value, and MORNING.md section 5 gives the reason."
+                if marked else "")
     t1 = md_table(
         o,
-        ["label", "kind", "raw_interviews", "candidate_loose_interviews", "candidate_interviews", "candidate_per_1000", "share_turns_outside_q6", "precision", "lenient", "personal"],
-        {"candidate_per_1000": "{:.1f}", "share_turns_outside_q6": "{:.0%}", "raw_interviews": "{:,}", "candidate_interviews": "{:,}", "candidate_loose_interviews": "{:,}"},
+        ["label", "kind", "raw_interviews", "candidate_loose_interviews", "candidate_interviews", "candidate_per_1000", "outside_q6", "precision", "lenient", "personal"],
+        {"candidate_per_1000": "{:.1f}", "raw_interviews": "{:,}", "candidate_interviews": "{:,}", "candidate_loose_interviews": "{:,}"},
         ["Category", "Kind", "Any hit", "Health term in same turn", "Candidates (health term nearby)", "Per 1,000", "Candidate turns outside Q6", f"English strict precision{pv} (95% CI, n)", f"Lenient{pv}", f"Personal share of strict{pv}"],
     )
     top = list(overall.barrier[:10])
@@ -745,7 +785,8 @@ characters (30 for Japanese and Chinese, 60 for Korean). "Health term in same
 turn" is the looser rule, shown for comparison. {"**Precision is " + PROVISIONAL + ".** " if prec_source == "model" else ""}Strict precision counts hand-checked
 hits that state the barrier as experienced or as a present fact; lenient adds
 hits that only imply it (a wish or proposal). Candidate turns outside Q6 are
-among interviews where both the Q6 and Q7 prompts were located.
+among interviews where both the Q6 and Q7 prompts were located, and a turn with
+several matching terms counts once.{was_note}
 
 {t1}
 
