@@ -1,20 +1,19 @@
 # Analysis plan v1
 
-Written on 2026-12-11 from `config/codebook.yaml` (v1.1) and the files in this
-repository, because the codebook points here and the file did not exist yet. It
-records what the repository states and nothing more. Marks:
+Written on 2026-12-11 from `config/codebook.yaml` (v1.1), the other project
+files and the public history of the two sample lists.
 
-- **[stated]**: written in `config/codebook.yaml` or another file in the repository.
-- **[observed]**: measured from files in the repository (sources given).
-- **[inferred]**: my reading, not written anywhere in the repository. Check before relying on it.
-- **[to fill]**: not in the repository; the owner needs to supply it.
+- **[stated]** means a project file, commit or linked pull request records it.
+- **[observed]** means a measurement from the cited files.
+- **[inferred]** marks my interpretation. Check it before relying on it.
+- **[to fill]** marks information the public repository does not yet document.
 
 ## 1. What is coded
 
 **[stated]** One row per interview (`unit: interview`). Evidence is participant
 turns only (`role == "user"`). The fields are `barrier_experienced`,
-`barrier_view` and `primed` (binary); one or more barrier subcodes in Levesque's
-five dimensions; `ai_role` (only when `barrier_experienced == 1`); `outcome`
+`barrier_view` and `primed` (binary); one or more barrier subcodes in the
+five access dimensions; `ai_role` (only when `barrier_experienced == 1`); `outcome`
 (for any health use of AI, from v1.1); `failure_type` (only when `outcome` is
 `failed` or `mixed`); and the derived `barrier_kind`. Definitions:
 `docs/codebook_v1.md`.
@@ -52,11 +51,16 @@ which.
 
 ## 3. Samples
 
-**[stated]** `data/sample_ids_coder.txt` lists 2,500 interview IDs;
-`data/sample_ids_blind200.txt` lists 200.
+**[stated]** [Pull request #1](https://github.com/michaeldgreenphd/thoughtsonai/pull/1)
+reports a fixed random order of health interviews (seed `20261210`). The
+[commit adding the lists](https://github.com/michaeldgreenphd/thoughtsonai/commit/bcf6ef51b7da96e18c6c7a5f0f9629cb7eee95ea)
+identifies positions 0–2,499 for Sonnet and Opus and positions 0–199 for
+blind coding by Sonnet, Opus and Gemini. The [study overview](https://github.com/michaeldgreenphd/thoughtsonai/blob/main/README.md#the-study)
+says the three codings are used to measure agreement.
 
-**[observed]** All 2,700 IDs are in the public dataset. The 200 are a subset of
-the 2,500.
+**[observed]** `data/sample_ids_coder.txt` lists 2,500 distinct IDs, all in the
+public dataset. The 200 IDs in `data/sample_ids_blind200.txt` are the first
+200 entries of that list in the same order.
 
 **[observed]** Against every public interview, the 2,500 differ on health
 fields, interview length, language (English 56.0% against 49.9%; Japanese 3.8%
@@ -64,15 +68,10 @@ against 6.3%) and country. Against a health proxy (interviews with any health
 keyword or health tag) only health relevance differs. The 200 differ from the
 2,500 on none of 78 fields. Source: `docs/sdoh_map/sample_comparison_*.md`.
 
-**[inferred]** The 2,500 were drawn from the interviews marked HEALTH, and the
-200 at random from the 2,500.
-
-**Stated by the owner, not in the repository:** the 200 are coded three times
-to measure agreement.
-
-**[to fill]** How the 2,500 and the 200 were drawn (simple or stratified, the
-seed, any exclusions), who or what codes them, how disagreements are resolved,
-and which agreement statistics are reported.
+**[to fill]** The sampling algorithm, any stratification or exclusions and
+the blinding procedure are not yet documented. The public record also leaves
+open whether the primary coders worked independently across the full sample,
+how disagreements were handled and which agreement statistics were used.
 
 ## 4. Analyses
 

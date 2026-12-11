@@ -210,8 +210,11 @@ def page(out: Path, file: str, title: str, body: str, build: str) -> None:
 
 def md(path: Path, shift: int = 1) -> str:
     """Render a repository Markdown file, without its title, with headings moved down `shift` levels."""
+    # Keep named bibliographic credits in the linked source, off the public page.
+    source = path.read_text(encoding="utf-8")
+    source = re.sub(r"<!-- repository-only -->.*?<!-- /repository-only -->", "", source, flags=re.S)
     lines, fence = [], False
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in source.splitlines():
         if line.startswith("```"):
             fence = not fence
         if not fence and line.startswith("#"):
@@ -654,8 +657,8 @@ def methods() -> str:
 <h2 id="provenance">Who and what made this</h2>
 <p>The study owner directs the work and reviews each change before it is merged. The keyword map and this
 site were drafted by Claude, an AI model, in Claude Code sessions. So were the readable copy of the codebook,
-the analysis plan and the MedRedFlag note below, each written from files in the repository. Where one of them
-says “I” or “my reading”, that is the model speaking.</p>
+the analysis plan and the MedRedFlag note below. Codex updated the sampling and coding details from the
+project’s public records. Where a document says “I” or “my reading”, that is the model speaking.</p>
 <p>The labels behind every precision figure are model output from one of those sessions. No person has graded
 them yet.</p>
 
@@ -702,19 +705,36 @@ marks each gap “to fill”.</p>
 {md(DOCS / "analysis_plan_v1.md")}
 
 <h2 id="coders">Coder setup</h2>
-<p>The repository lists two samples: 2,500 health interviews ({src("data/sample_ids_coder.txt")}) and 200 of
-those ({src("data/sample_ids_blind200.txt")}), which are coded three times to measure agreement. Coders apply
-codebook v1.1, one row per interview, from participant turns only.</p>
-<p>Not yet documented in the repository: who or what does the coding, how the two samples were drawn, how
-disagreements are resolved, and which agreement statistics will be reported. The analysis plan above marks
-each of these “to fill”. No coded results are in the repository yet.</p>
+<p><a href="{REPO}/pull/1">Pull request #1</a> reports that the study put the health interviews in a
+fixed random order using seed <code>20261210</code>. Both samples come from that single list.</p>
+<ul>
+<li><strong>Coding sample.</strong> Claude Sonnet 5.5 and Claude Opus 5.5 each coded the
+<a href="{BLOB}data/sample_ids_coder.txt">first 2,500 interviews</a>. For two interviews, only one
+model returned a usable coding.</li>
+<li><strong>Blind comparison.</strong> To measure agreement, Gemini 4 Neon joined the two Claude models
+as a third coder. All three coded the <a href="{BLOB}data/sample_ids_blind200.txt">first 200 interviews</a>
+blind. The 200 IDs match the start of the larger sample in order.</li>
+</ul>
+<p><a href="#codebook">Codebook v1.1</a> specifies one row per interview and uses only the participant’s
+turns as evidence. The public sample lists contain IDs only. The <a href="#keywords">keyword precision
+check</a> is a separate exercise.</p>
+<h3>What is not yet documented</h3>
+<ul>
+<li>How the HEALTH filter selected interviews, how the order was generated and whether any groups
+were sampled separately or excluded.</li>
+<li>Whether the two Claude models coded independently across the full sample and what each model could
+see during blind coding.</li>
+<li>Whether a person or model settled disagreements, how final codes were chosen and which agreement
+statistics were used.</li>
+</ul>
 
 <h2 id="bench">Bench after MedRedFlag</h2>
 <p>The study plans a bench that follows the method of MedRedFlag, a published test of whether language models
 redirect a patient's false assumption. The bench itself is not in the repository yet, so the table below
 still has its bench columns to fill. No MedRedFlag code or data is in the repository or on this site; only
 the citation is.</p>
-<p class="secondary">Rendered from {src("docs/medredflag.md")}.</p>
+<p class="secondary">Rendered from {src("docs/medredflag.md")}, which includes the full author list and
+BibTeX entry.</p>
 {md(DOCS / "medredflag.md")}"""
 
 

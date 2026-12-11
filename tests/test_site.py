@@ -115,6 +115,32 @@ def test_no_unsupported_claims(site):
         assert "not peer reviewed" in text_of((site / f).read_text(encoding="utf-8")).lower()
 
 
+def test_coder_setup_matches_the_sample_lists_and_cites_the_draw(site):
+    sample = (ROOT / "data/sample_ids_coder.txt").read_text(encoding="utf-8").splitlines()
+    blind = (ROOT / "data/sample_ids_blind200.txt").read_text(encoding="utf-8").splitlines()
+    assert len(sample) == len(set(sample)) == 2500 and all(sample)
+    assert blind == sample[:200]
+
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    section = page.split('<h2 id="coders">', 1)[1].split("<h2", 1)[0]
+    for url in (build.REPO + "/pull/1", build.BLOB + "data/sample_ids_coder.txt",
+                build.BLOB + "data/sample_ids_blind200.txt"):
+        assert f'href="{url}"' in section
+    text = " ".join(text_of(section).split())
+    documented, marker, gaps = text.partition("not yet documented")
+    for detail in ("first 2,500", "first 200", "20261210", "Sonnet 5.5", "Opus 5.5", "Gemini 4 Neon",
+                   "blind", "two interviews, only one model"):
+        assert detail in documented
+    assert marker and "independently" in gaps and "disagreements" in gaps
+
+
+def test_methods_links_to_the_full_citation_without_printing_the_author_list(site):
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    assert build.src("docs/medredflag.md") in page
+    assert "arXiv:2601.09853" in page and "10.1186/1475-9276-12-18" in page
+    assert "author={" not in page and "repository-only" not in page
+
+
 def test_numbers_match_the_tables(site):
     page = text_of((site / "findings.html").read_text(encoding="utf-8"))
     assert "187,098 public interviews" in page and "n = 93,372 English-language interviews" in page
