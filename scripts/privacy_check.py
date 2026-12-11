@@ -25,6 +25,16 @@ Fails (exit 1) when a checked file:
      where the run starts are printed, never the matching words, so the check
      is safe in public CI logs. Scripts without spaces, such as Japanese and
      Chinese, are not covered: a run of such characters counts as one word.
+  7. breaks the quote rules. docs/quotes.md is the only file that may hold
+     participant text, and only the quotes it lists: each a one-line
+     blockquote followed by an "Interview `ID`, turn N" line that names its
+     type, "Type: barrier." (25 words or fewer) or
+     "Type: ai_limited_by_real_world." (40 words or fewer). Its other lines
+     get check 6 like any file. With --against-data,
+     each listed quote must appear word for word in that participant turn,
+     from an interview with no content warning. A listed quote that appears in
+     any other tracked file also fails. The owner reviews every quote before it
+     is added.
 
 Uses only the standard library, plus pyarrow for --against-data.
 """
@@ -70,6 +80,10 @@ PAID_ENDPOINT = re.compile(r"api\.anthropic\.com|api\.openai\.com|generativelang
 SHINGLE = 10
 WORD = re.compile(r"[^\W_]+")  # letters and digits; underscores, punctuation and symbols split words
 SELF = {"scripts/privacy_check.py", "tests/test_privacy_check.py"}
+QUOTES = "docs/quotes.md"
+QUOTE_TYPES = {"barrier": 25, "ai_limited_by_real_world": 40}  # type: most words
+ATTRIBUTION = re.compile(r"^Interview `(?P<id>[^`]+)`, turn (?P<turn>\d+)\b")
+QUOTE_TYPE = re.compile(r"\bType: (?P<type>\w+)\.")
 
 
 def git(*args: str) -> str:
@@ -127,6 +141,8 @@ def check_text(path: str, text: str, allow: set[str]) -> list[str]:
                     break
         except csv.Error as e:
             problems.append(f"{path}: unreadable CSV ({e})")
+    if path == QUOTES:
+        problems += parse_quotes(text)[1]
     if suffix == ".ipynb":
         try:
             nb = json.loads(text)
@@ -134,6 +150,82 @@ def check_text(path: str, text: str, allow: set[str]) -> list[str]:
                 problems.append(f"{path}: notebook has saved outputs; clear them before committing")
         except json.JSONDecodeError:
             problems.append(f"{path}: notebook is not valid JSON")
+    return problems
+
+
+def parse_quotes(text: str) -> tuple[list[dict], list[str]]:
+    """Quotes listed in docs/quotes.md: a one-line '> ' blockquote, then an 'Interview `ID`, turn N' line."""
+    quotes, problems = [], []
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not line.startswith(">"):
+            continue
+        quote = line[1:].strip()
+        nxt = next((l for l in lines[i + 1 :] if l.strip()), "")
+        m, t = ATTRIBUTION.match(nxt), QUOTE_TYPE.search(nxt)
+        if not m:
+            problems.append(f"{QUOTES}:{i + 1}: quote is not followed by an 'Interview `ID`, turn N' line")
+        elif not t or t["type"] not in QUOTE_TYPES:
+            problems.append(f"{QUOTES}:{i + 1}: attribution needs 'Type: barrier.' or 'Type: ai_limited_by_real_world.'")
+        elif len(quote.split()) > QUOTE_TYPES[t["type"]]:
+            problems.append(f"{QUOTES}:{i + 1}: quote is longer than {QUOTE_TYPES[t['type']]} words for its type")
+        else:
+            quotes.append({"line": i + 1, "quote": quote, "id": m["id"], "turn": int(m["turn"])})
+    return quotes, problems
+
+
+def strip_listed_quotes(path: str, text: str) -> tuple[str, list[dict]]:
+    """For docs/quotes.md, blank the lines of its listed quotes (the rest is checked as usual)."""
+    if path != QUOTES:
+        return text, []
+    quotes = parse_quotes(text)[0]
+    keep = {q["line"] for q in quotes}
+    return "\n".join("" if n in keep else l for n, l in enumerate(text.splitlines(), 1)), quotes
+
+
+def quotes_elsewhere(texts: dict[str, str], quotes: list[dict]) -> list[str]:
+    """A listed quote may appear only in docs/quotes.md (works without the data)."""
+    def flat(t):
+        return " " + " ".join(words(t)) + " "
+
+    out = []
+    for path, text in texts.items():
+        if path == QUOTES:
+            continue
+        body = flat(text)
+        out += [f"{path}: repeats the quote on {QUOTES}:{q['line']}; quotes belong only there"
+                for q in quotes if flat(q["quote"]).strip() and flat(q["quote"]) in body]
+    return out
+
+
+def in_turn(quote: str, text: str) -> bool:
+    """The quote appears word for word in the turn, starting and ending on whole words (spacing aside)."""
+    q, t = " ".join(quote.split()), " ".join(text.split())
+    return bool(q) and re.search(r"(?<!\w)" + re.escape(q) + r"(?!\w)", t) is not None
+
+
+def check_quotes(quotes: list[dict], data: Path) -> list[str]:
+    """Each listed quote must be word for word in that participant turn, from an interview with no content warning."""
+    import pyarrow.parquet as pq
+
+    if not quotes:
+        return []
+    ids = sorted({q["id"] for q in quotes})
+    tbl = pq.read_table(data, columns=["id", "turns", "content_warnings"], filters=[("id", "in", ids)])
+    rows = {r["id"]: r for r in tbl.to_pylist()}
+    problems = []
+    for q in quotes:
+        where, r = f"{QUOTES}:{q['line']}", rows.get(q["id"])
+        if r is None:
+            problems.append(f"{where}: interview {q['id']} is not in the data")
+        elif r["content_warnings"]:
+            problems.append(f"{where}: interview {q['id']} has a content warning and may not be quoted")
+        else:
+            turn = next((t for t in r["turns"] or [] if t["idx"] == q["turn"]), None)
+            if turn is None or turn["role"] != "user":
+                problems.append(f"{where}: turn {q['turn']} of {q['id']} is not a participant turn")
+            elif not in_turn(q["quote"], turn["text"] or ""):
+                problems.append(f"{where}: quote is not word for word in turn {q['turn']} of {q['id']}")
     return problems
 
 
@@ -199,7 +291,7 @@ def main() -> int:
     mode = "staged" if a.staged else ("diff" if a.diff else "all")
     files = select_files(mode, a.diff)
     allow = allowlisted()
-    problems, texts = [], {}
+    problems, texts, quotes = [], {}, []
     for path in files:
         for rx, why in FORBIDDEN_PATHS:
             if rx.search(path):
@@ -214,10 +306,16 @@ def main() -> int:
             continue
         text = raw.decode("utf-8", errors="replace")
         problems += check_text(path, text, allow)
+        text, listed = strip_listed_quotes(path, text)
+        quotes += listed
         if path not in SELF:
             texts[path] = text
+    if not quotes and mode != "all" and (ROOT / QUOTES).exists():
+        quotes = parse_quotes((ROOT / QUOTES).read_text(encoding="utf-8"))[0]
+    problems += quotes_elsewhere(texts, quotes)
     if a.against_data:
         problems += check_against_data(texts, a.against_data, a.show)
+        problems += check_quotes(quotes, a.against_data)
     for p in problems:
         print("FAIL", p)
     print(f"privacy check: {len(files)} files, {len(problems)} problem(s)")

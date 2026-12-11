@@ -161,3 +161,38 @@ def test_same_seed_picks_same_interviews_across_scans(tmp_path, monkeypatch):
         with pytest.raises(SystemExit, match="already exists"):
             lexscan.cmd_review(review)
     assert len(picks[0]) == 5 and picks[0] == picks[1]
+
+
+def test_quote_candidates_write_only_under_the_gitignored_folder(tmp_path):
+    import subprocess
+
+    qc = load("quote_candidates")
+    ok = qc.LOCAL / "quotes" / "candidates.csv"
+    assert qc.check_out(ok) == ok.resolve()
+    rel = ok.resolve().relative_to(ROOT)
+    assert subprocess.run(["git", "check-ignore", "-q", str(rel)], cwd=ROOT).returncode == 0  # really ignored
+    for bad in [ROOT / "docs" / "_local" / "candidates.csv", ROOT / "_local" / "x.csv", tmp_path / "_local" / "x.csv"]:
+        with pytest.raises(SystemExit, match="which git ignores"):
+            qc.check_out(bad)
+
+
+def test_barrier_sentences_skip_a_name_after_an_honorific():
+    qc = load("quote_candidates")
+    turn = "I saw Dr. Quillfeather about the long queue. The marmalade clinic bill was far beyond my means."
+    got = list(qc.turn_sentences(turn))
+    assert not any(s.startswith("Quillfeather") for s in got)
+    assert any(s.startswith("The marmalade") for s in got)
+
+
+def test_show_prints_numbered_candidates_in_ai_limited_mode(monkeypatch, capsys):
+    import sys
+
+    import pandas as pd
+
+    qc = load("quote_candidates")
+    fake = pd.DataFrame([{"n": 1, "category": "wait_availability", "label": "Waits", "id": "r1-fake01", "turn": 4,
+                          "question": "Q4", "quote": "An invented line about a marmalade queue."}])
+    monkeypatch.setattr(qc, "ai_limited", lambda a, lx, skip: fake)
+    monkeypatch.setattr(sys, "argv", ["quote_candidates.py", "--mode", "ai_limited", "--show"])
+    qc.main()
+    assert "1. [r1-fake01, turn 4, Q4] An invented line about a marmalade queue." in capsys.readouterr().out

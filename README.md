@@ -26,10 +26,13 @@ and how they use AI around it.
 
 ## Data rules
 
-1. **No interview text in the repository.** No quotes, excerpts or close
-   paraphrases, and no names of participants or of anyone they mention. Refer to
-   interviews by ID only. This covers code, docs, figures, issues, pull requests
-   and commit messages.
+1. **No interview text in the repository, except reviewed quotes in
+   `docs/quotes.md`.** No excerpts or close paraphrases anywhere else, and no
+   names of participants or of anyone they mention. Refer to interviews by ID
+   only. This covers code, docs, figures, issues, pull requests and commit
+   messages. Quotes go only in `docs/quotes.md`, 25 words or fewer each (40
+   for two-sentence quotes of AI limited by the real world), and only after
+   the owner has reviewed them (`CONTRIBUTING.md`, "Quotes").
 2. **Data stays on your machine.** Download it with the one-line command below.
    It lands in `scripts/explore/_local/`, which git ignores; keep every output
    that contains text there too.
