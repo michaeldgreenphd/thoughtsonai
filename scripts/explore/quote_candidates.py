@@ -2,7 +2,7 @@
 
     python scripts/explore/quote_candidates.py            # writes _local/quotes/candidates.csv
     python scripts/explore/quote_candidates.py --show     # also prints them, numbered
-    python scripts/explore/quote_candidates.py --mode ai_limited --out _local/quotes/round2_pool.csv
+    python scripts/explore/quote_candidates.py --mode ai_limited --out scripts/explore/_local/quotes/round2_pool.csv
 
 --mode barrier (round 1): one sentence of 25 words or fewer stating a barrier.
 --mode ai_limited (round 2): turns where AI help runs into a real-world barrier.
@@ -54,7 +54,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import lexscan  # noqa: E402
 
-OUT = HERE / "_local" / "quotes" / "candidates.csv"
+LOCAL = HERE / "_local"  # gitignored (.gitignore: scripts/explore/_local/)
+OUT = LOCAL / "quotes" / "candidates.csv"
 PER_CATEGORY = 5
 MAX_WORDS, MIN_WORDS = 25, 8
 SEED = 2026
@@ -260,6 +261,14 @@ def ai_limited(a, lx, skip):
     print(f"written to {a.out.resolve().relative_to(ROOT)} (gitignored)")
 
 
+def check_out(path: Path) -> Path:
+    """Candidates hold interview text, so they may be written only under scripts/explore/_local/."""
+    out = path.resolve()
+    if not out.is_relative_to(LOCAL.resolve()):
+        raise SystemExit(f"--out must be inside {LOCAL.relative_to(ROOT)}/, which git ignores")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--show", action="store_true", help="print the candidates, numbered (screen only)")
@@ -267,8 +276,7 @@ def main():
     ap.add_argument("--out", type=Path, default=OUT, help="output CSV; keep it under _local/")
     ap.add_argument("--mode", choices=["barrier", "ai_limited"], default="barrier")
     a = ap.parse_args()
-    if "_local" not in a.out.resolve().parts:
-        raise SystemExit("--out must be inside the gitignored _local/ folder")
+    a.out = check_out(a.out)
 
     lx = lexscan.Lexicon()
     cmap = yaml.safe_load((HERE / "codebook_map.yaml").read_text(encoding="utf-8"))

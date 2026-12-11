@@ -161,3 +161,16 @@ def test_same_seed_picks_same_interviews_across_scans(tmp_path, monkeypatch):
         with pytest.raises(SystemExit, match="already exists"):
             lexscan.cmd_review(review)
     assert len(picks[0]) == 5 and picks[0] == picks[1]
+
+
+def test_quote_candidates_write_only_under_the_gitignored_folder(tmp_path):
+    import subprocess
+
+    qc = load("quote_candidates")
+    ok = qc.LOCAL / "quotes" / "candidates.csv"
+    assert qc.check_out(ok) == ok.resolve()
+    rel = ok.resolve().relative_to(ROOT)
+    assert subprocess.run(["git", "check-ignore", "-q", str(rel)], cwd=ROOT).returncode == 0  # really ignored
+    for bad in [ROOT / "docs" / "_local" / "candidates.csv", ROOT / "_local" / "x.csv", tmp_path / "_local" / "x.csv"]:
+        with pytest.raises(SystemExit, match="which git ignores"):
+            qc.check_out(bad)
