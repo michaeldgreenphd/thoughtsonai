@@ -1,0 +1,331 @@
+/* Tokens from docs/design/rulebook.md, section 3. Change them there first. */
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/source-sans-3-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/source-sans-3-latin-600-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+  --font-ui: "Source Sans 3", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --text-secondary-size: 0.875rem;
+  --text-body: 1rem;
+  --text-subheading: 1.125rem;
+  --text-section: 1.375rem;
+  --text-page: 1.75rem;
+  --leading-secondary: 1.25rem;
+  --leading-body: 1.5rem;
+  --leading-subheading: 1.625rem;
+  --leading-section: 1.75rem;
+  --leading-page: 2.125rem;
+  --weight-regular: 400;
+  --weight-strong: 600;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --reading-width: 68ch;
+  --control-height: 2.75rem;
+  --row-standard: 3rem;
+
+  --paper: #fafaf8;
+  --surface: #ffffff;
+  --surface-subtle: #f3f4f2;
+  --text: #202624;
+  --text-secondary: #53605a;
+  --border-subtle: #d8ddd9;
+  --border-control: #7a847e;
+  --accent: #006b5e;
+  --accent-hover: #005347;
+  --warning: #7a4b00;
+  --warning-tint: #fff4d6;
+  --plot-neutral: #58675f;
+
+  --border-width: 1px;
+  --radius-small: 2px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-regular);
+  color: var(--text);
+  background: var(--paper);
+}
+
+.wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+/* Links and focus */
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+a:hover { color: var(--accent-hover); }
+p, li, dd, td, th { overflow-wrap: break-word; }
+main a { overflow-wrap: anywhere; }
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.skip {
+  position: absolute;
+  left: var(--space-4);
+  top: -6rem;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  color: var(--text);
+}
+.skip:focus { top: var(--space-2); }
+
+/* Header and navigation */
+.site-header { border-bottom: var(--border-width) solid var(--border-subtle); }
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-6);
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.site-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-size: var(--text-subheading);
+  line-height: var(--leading-subheading);
+  font-weight: var(--weight-strong);
+  color: var(--text);
+  text-decoration: none;
+}
+.site-name:hover { color: var(--text); text-decoration: underline; }
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav li { margin: 0; }
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  min-width: var(--control-height);
+  text-decoration: none;
+}
+.site-nav a:hover { text-decoration: underline; }
+.site-nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+/* Text */
+main.wrap { padding-top: var(--space-8); padding-bottom: var(--space-12); }
+h1, h2, h3, h4 { font-weight: var(--weight-strong); margin: 0; }
+h1 { font-size: var(--text-page); line-height: var(--leading-page); margin-bottom: var(--space-4); }
+h2 {
+  font-size: var(--text-section);
+  line-height: var(--leading-section);
+  margin-top: var(--space-12);
+  margin-bottom: var(--space-3);
+}
+h3 {
+  font-size: var(--text-subheading);
+  line-height: var(--leading-subheading);
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-2);
+}
+h4 { font-size: var(--text-body); line-height: var(--leading-body); margin-top: var(--space-6); margin-bottom: var(--space-2); }
+p, ul, ol, dl, blockquote, pre { margin: 0 0 var(--space-4); }
+p, ul, ol, dl, blockquote, h1, h2, h3, h4 { max-width: var(--reading-width); }
+ul, ol { padding-left: var(--space-6); }
+li + li { margin-top: var(--space-1); }
+strong { font-weight: var(--weight-strong); }
+code {
+  font-family: var(--font-code);
+  font-size: var(--text-secondary-size);
+  overflow-wrap: anywhere;
+}
+pre {
+  overflow-x: auto;
+  padding: var(--space-4);
+  background: var(--surface-subtle);
+  font-size: var(--text-secondary-size);
+  line-height: var(--leading-secondary);
+}
+pre code { font-size: inherit; overflow-wrap: normal; }
+.secondary {
+  color: var(--text-secondary);
+  font-size: var(--text-secondary-size);
+  line-height: var(--leading-secondary);
+}
+.scope { color: var(--text-secondary); }
+
+/* Status notes. The word in the text carries the meaning; the tint only supports it. */
+.provisional {
+  max-width: var(--reading-width);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--warning-tint);
+  color: var(--warning);
+  border: var(--border-width) solid var(--warning);
+  border-radius: var(--radius-small);
+  font-weight: var(--weight-strong);
+}
+
+/* Facts next to every table and chart */
+.facts {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  max-width: 60rem;
+  padding: var(--space-4) 0;
+  border-top: var(--border-width) solid var(--border-subtle);
+}
+.facts dt { font-weight: var(--weight-strong); }
+.facts dd { margin: 0; }
+
+/* Tables */
+.table-wrap { container-type: inline-size; margin: 0 0 var(--space-6); }
+/* A table that fits keeps the page's own scroll, with its header row held at the top of the window.
+   A table wider than its space scrolls inside its own box, which holds the header row and the first column. */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+thead th { position: sticky; top: 0; z-index: 1; }
+.w-40 table { min-width: 40rem; }
+.w-56 table { min-width: 56rem; }
+.w-64 table { min-width: 64rem; }
+caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: var(--weight-strong);
+  padding-bottom: var(--space-2);
+}
+/* Keep the caption readable while a wide table scrolls sideways under it. */
+caption span {
+  display: inline-block;
+  position: sticky;
+  left: 0;
+  max-width: min(100cqi, var(--reading-width));
+}
+th, td {
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+thead th {
+  background: var(--surface-subtle);
+  font-weight: var(--weight-strong);
+  vertical-align: bottom;
+  border-bottom: var(--border-width) solid var(--border-control);
+}
+tbody th { font-weight: var(--weight-regular); }
+th[scope="row"] {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  min-width: 11rem;
+}
+thead th:first-child { left: 0; z-index: 2; }
+.num { text-align: right; }
+td.num { white-space: nowrap; }
+td:first-child code { white-space: nowrap; overflow-wrap: normal; }
+.scroll-hint { display: none; color: var(--text-secondary); margin-top: var(--space-2); }
+@container (max-width: 39.9rem) {
+  .w-40 .scroll-hint { display: block; }
+  .w-40 .table-scroll { overflow: auto; max-height: 80vh; }
+}
+@container (max-width: 55.9rem) {
+  .w-56 .scroll-hint { display: block; }
+  .w-56 .table-scroll { overflow: auto; max-height: 80vh; }
+}
+@container (max-width: 63.9rem) {
+  .w-64 .scroll-hint { display: block; }
+  .w-64 .table-scroll { overflow: auto; max-height: 80vh; }
+}
+
+/* Charts: static SVG, text at its real size, lengths in percent of the chart width */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-6) var(--space-8);
+  max-width: 60rem;
+  margin: 0 0 var(--space-4);
+}
+.panel { margin: 0; max-width: 44rem; }
+.panel figcaption { font-weight: var(--weight-strong); margin-bottom: var(--space-2); }
+.panel .axis-note { color: var(--text-secondary); margin: var(--space-1) 0 0; }
+svg.chart { display: block; width: 100%; overflow: hidden; }
+svg.chart text { font-family: var(--font-ui); font-size: 1rem; fill: var(--text); }
+svg.chart .value { font-variant-numeric: tabular-nums; }
+svg.chart .tick { fill: var(--text-secondary); font-size: var(--text-secondary-size); }
+svg.chart .bar { fill: var(--plot-neutral); }
+svg.chart .track { fill: var(--border-subtle); }
+svg.chart .grid { fill: var(--border-subtle); }
+svg.chart .interval { fill: var(--plot-neutral); }
+svg.chart .dot { fill: var(--text); }
+svg.chart .ref { fill: var(--text); }
+
+/* Quotes */
+blockquote {
+  margin-left: 0;
+  padding-left: var(--space-4);
+  border-left: var(--border-width) solid var(--border-control);
+}
+.quote { max-width: var(--reading-width); margin: 0 0 var(--space-6); }
+.quote blockquote { margin-bottom: var(--space-2); }
+.quote figcaption { color: var(--text-secondary); }
+
+/* Footer */
+.site-footer {
+  border-top: var(--border-width) solid var(--border-subtle);
+  padding: var(--space-6) 0 var(--space-8);
+  color: var(--text-secondary);
+}
+.site-footer p { margin-bottom: var(--space-2); }
+
+@media (max-width: 40rem) {
+  .wrap { padding: 0 var(--space-4); }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .facts dd { margin-bottom: var(--space-3); }
+  th[scope="row"] { min-width: 8rem; }
+}
+
+@media print {
+  .site-nav, .skip, .scroll-hint { display: none; }
+  .table-scroll { overflow: visible !important; max-height: none !important; }
+  thead th, th[scope="row"] { position: static; }
+}

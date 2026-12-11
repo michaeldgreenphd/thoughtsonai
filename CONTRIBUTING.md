@@ -102,6 +102,21 @@ content warning, and
 fails if a listed quote appears in any other file. It can't judge whether a
 quote is appropriate; that is what the owner's review is for.
 
+## The site
+
+If you change `site/` or a file the site is built from, build it and check the
+output too:
+
+```bash
+python site/build.py
+python scripts/privacy_check.py --dir _site --against-data scripts/explore/_local/raw/transcripts.parquet
+```
+
+The check reads the visible text of each built page. The reviewed quotes may
+appear on `quotes.html` and on no other page. Read `docs/design/rulebook.md`
+before changing how a page looks, and keep every table's measure, unit,
+denominator, cohort and script beside it.
+
 ## Paid model calls
 
 Calls to paid model APIs (Anthropic, OpenAI, Google and others) are approved by

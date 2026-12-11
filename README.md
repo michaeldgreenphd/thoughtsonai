@@ -84,6 +84,18 @@ The tests need no data. The keyword scripts do; their run order is in
 | `scripts/explore/` | Keyword map: lexicon, scan, report, crosswalk, sample comparison |
 | `scripts/privacy_check.py` | Checks run by the pre-commit hook and by CI |
 | `tests/` | Tests run by CI on every pull request |
+| `site/` | Generator for the public site (`site/build.py`), its stylesheet and font files |
+
+## Site
+
+`python site/build.py` writes the public site to `_site/` (ignored by git): five
+plain HTML pages built from the Markdown and CSV files in `docs/`, with charts
+as static SVG and no JavaScript. `.github/workflows/pages.yml` builds, checks
+and publishes it with GitHub Pages on every push to `main`. The design follows
+`docs/design/rulebook.md`. The site reads no interview data; the only interview
+text it can show is the reviewed quotes in `docs/quotes.md`, on its Quotes page.
+The font files in `site/assets/fonts/` are Source Sans 3 under the SIL Open
+Font License (`OFL.txt` beside them), not the MIT License.
 
 The code and documentation in this repository are under the MIT License
 (`LICENSE`), copyright Michael Green. The interviews are Anthropic's, released
