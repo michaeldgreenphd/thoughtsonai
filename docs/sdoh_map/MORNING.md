@@ -1,0 +1,433 @@
+# Morning summary: barriers to care and social needs in "Your thoughts on AI"
+
+Keyword map of all 187,098 public interviews (Anthropic, released December 10,
+2026, CC BY 4.0). No models, no paid calls. Interviews appear by ID only.
+
+**Two things before the results.**
+
+1. `config/codebook.yaml` and `docs/codebook_v1.md` are not in the repository.
+   GitHub showed one branch (`main`) holding only the README, at the start and
+   again at the end of this session. So the crosswalk maps 25 categories I built
+   from the four frameworks, not your codes. The gap list below ranks those
+   categories by how often they appear; it cannot yet say which ones your
+   codebook lacks. Once the codebook is committed, `python3 -I
+   scripts/explore/crosswalk.py` drafts a code-to-category map and a gap list in
+   `codebook_gaps.md`.
+2. No sample file from the laptop session was available, so the comparison of
+   the coded sample with the full set has not run. `scripts/explore/compare_sample.py
+   --ids <file>` runs it against the index in a few seconds.
+
+## What people say gets in the way of care
+
+People in these interviews more often name a barrier as something they want AI
+to fix than describe it as something that happened to them. Within that, the
+care barriers that come up most are insurance and cost, then trouble
+understanding results and finding one's way through the system, then waits and
+staff shortages, then paperwork. Among care barriers, insurance carries the
+most first-hand accounts: 6 of 19 hand-checked insurance hits were the
+speaker's own or a relative's experience. Cost of care is mostly a wish: 11 of 20 cost hits only
+implied a cost problem through a hope such as cheaper healthcare, 3 stated it
+as a present fact, and none was a personal account. Country patterns hold when
+the interview language is held fixed. Among English-language interviews, cost
+and insurance stand out in the United States (48 and 30 candidates per 1,000),
+while waits stand out in Britain and Canada (10 and 11 per 1,000, against 4 in
+the United States). Among social needs, job loss and loneliness are the most
+frequent in the text, but 68% of job-loss hits sit in turns that mention AI,
+and much loneliness talk concerns using AI for company. Personal accounts
+cluster outside question 6. Among hand-checked hits that stated a barrier, 67%
+of those outside Q6 were personal, against 26% inside Q6, where 46% of all
+checked hits were wishes. Four of the five gaps named in the brief (language
+access, immigration status, digital access, distrust from discrimination) are
+rare once care context is required: 0.2 or fewer per 1,000 English interviews.
+Caregiving, the fifth, sits at 1.7 per 1,000 and every clear caregiving hit I
+checked was personal.
+
+## 1. Framework crosswalk
+
+*named*: the framework lists the category as a domain, item or determinant.
+*related*: it falls under a broader one. *-*: not covered. Item-level detail
+and every citation are in `crosswalk.md`. Candidates are keyword matches; the
+last column multiplies English candidates by strict precision from the hand
+check (section 4).
+
+| Category | HP2030 | AHC | PRAPARE | Levesque | Candidates per 1,000 (all languages) | Stated, per 1,000 English interviews (95% CI) |
+|---|---|---|---|---|---:|---:|
+| Unemployment and job loss | named | named | named | related | 39.4 | 21.1 (12.1 to 30.9) |
+| Loneliness and lack of social support | related | named | named | related | 17.9 | 15.5 (11.0 to 18.3) |
+| Poverty, low income, debt and cost of living | named | named | named | related | 22.1 | 7.9 (4.1 to 12.7) |
+| Health insurance coverage, denials and authorizations | related | - | named | named | 8.2 | 5.8 (3.4 to 8.4) |
+| Food insecurity and hunger | named | named | named | - | 13.6 | 5.1 (2.5 to 8.9) |
+| Cost of care, medicines or insurance premiums | related | related | named | named | 19.7 | 4.6 (1.6 to 11.1) |
+| Understanding results and jargon, knowing where to go | named | - | related | named | 6.7 | 4.6 (2.5 to 7.1) |
+| Housing instability, homelessness and housing cost | named | named | named | - | 8.6 | 2.5 (1.2 to 4.3) |
+| Low literacy or limited schooling | named | named | named | related | 5.6 | 2.1 (1.0 to 3.7) |
+| Waits, appointment availability and workforce shortages | related | - | - | named | 4.1 | 1.8 (1.0 to 2.6) |
+| Caregiving duties and child or elder care | related | related | related | related | 7.9 | 1.7 (0.8 to 3.3) |
+| Paperwork, referrals and administrative hurdles in care | related | - | - | related | 4.0 | 1.3 (0.7 to 2.1) |
+| Utility bills and shutoffs | related | named | named | - | 2.4 | 1.1 (0.6 to 1.7) |
+| Misdiagnosis, errors and care that did not fit the need | related | - | - | named | 2.2 | 1.1 (0.7 to 1.6) |
+| Disability and physical or sensory accessibility | related | named | - | related | 2.2 | 1.0 (0.6 to 1.5) |
+| Not listened to, rushed visits, dismissed by clinicians | related | - | - | named | 1.8 | 0.6 (0.3 to 1.0) |
+| Interpersonal violence and safety at home | related | named | named | - | 2.3 | 0.6 (0.3 to 0.9) |
+| Stigma, shame or fear of being judged when seeking care | - | - | - | named | 1.7 | 0.5 (0.2 to 1.0) |
+| Distance, rural location and transportation | related | named | named | named | 3.1 | 0.4 (0.1 to 1.0) |
+| Incarceration and criminal-legal history | named | - | named | - | 4.6 | 0.4 (0.1 to 1.8) |
+| Distrust of clinicians or the system, discrimination | named | - | - | named | 2.0 | 0.2 (0.1 to 0.5) |
+| Language barriers and interpreters in care | related | related | named | related | 0.8 | 0.1 (0.1 to 0.2) |
+| Immigration status, visas and fear linked to status | related | - | named | related | 1.1 | 0.1 (0.0 to 0.2) |
+| Internet, device or digital-skill barriers | related | - | related | related | 0.2 | 0.0 (0.0 to 0.1) |
+| Time off work, clinic hours and time constraints | related | - | related | named | 0.4 | 0.0 (0.0 to 0.0) |
+
+![Framework coverage and frequency](figures/fig1_crosswalk.png)
+
+**Sources.** Verified against PubMed records in this session unless marked
+*recall*.
+
+- Levesque JF, Harris MF, Russell G. Patient-centred access to health care:
+  conceptualising access at the interface of health systems and populations.
+  *Int J Equity Health.* 2013;12:18. [doi:10.1186/1475-9276-12-18](https://doi.org/10.1186/1475-9276-12-18).
+  Five dimensions and five abilities verified from the abstract; the
+  determinants listed under each (hours of opening, health insurance, caregiver
+  support, trust) are *recall*.
+- Healthy People 2030, Social Determinants of Health (ODPHP). Five domains
+  verified through Avorgbedor et al. 2025, [doi:10.18103/mra.v13i8.6906](https://doi.org/10.18103/mra.v13i8.6906);
+  background in Gómez et al., *J Public Health Manag Pract.* 2021;27(Suppl 6):S249-S257,
+  [doi:10.1097/PHH.0000000000001297](https://doi.org/10.1097/PHH.0000000000001297).
+  Key issues under each domain are *recall*.
+- CMS Accountable Health Communities HRSN Screening Tool: Billioux A,
+  Verlander K, Anthony S, Alley D. NAM Perspectives, 2017 (*recall*; not in
+  PubMed). Model described in Alley et al., *N Engl J Med.* 2016;374(1):8-11,
+  [doi:10.1056/NEJMp1512532](https://doi.org/10.1056/NEJMp1512532). Five core
+  domains verified through Murray et al., *Am J Emerg Med.* 2022;54:323.e1-323.e4,
+  [doi:10.1016/j.ajem.2021.09.071](https://doi.org/10.1016/j.ajem.2021.09.071).
+  Supplemental domains are *recall*.
+- PRAPARE (NACHC). Weir et al., *J Health Care Poor Underserved.*
+  2020;31(2):1018-1035, [doi:10.1353/hpu.2020.0075](https://doi.org/10.1353/hpu.2020.0075);
+  Wan et al., *J Am Board Fam Med.* 2022;35(4):668-679,
+  [doi:10.3122/jabfm.2022.04.200462](https://doi.org/10.3122/jabfm.2022.04.200462).
+  Limited English proficiency, education, insurance, stress, unemployment,
+  housing status, social isolation and poverty verified from these abstracts;
+  item wording, the material-security list and optional items are *recall*.
+
+## 2. Lexical discovery: how the search works
+
+- **Lexicon** (`scripts/explore/lexicon.yaml`): 25 categories with terms in
+  13 languages (English, Spanish, Portuguese, Japanese, French, German, Korean,
+  Italian, Russian, Chinese, Indonesian, Arabic, Turkish; 97.7% of interviews).
+  English terms also run on every other interview, because many interviews
+  switch to English.
+- **Participant turns only.** The question 6 prompt itself names health care,
+  so interviewer text is never searched.
+- **Care context.** Access barriers count only when a health-care term sits
+  within about 100 characters (30 in Japanese and Chinese, 60 in Korean).
+  Requiring the term anywhere in the same turn instead raises cost of care from
+  3,687 to 5,839 candidates; in the first review pass, most of the extra hits
+  were answers that list health care, education and government together in one
+  sentence.
+- **Question segmentation.** Q6 is located in 99.2% of interviews; Q6 and Q7
+  together in 98.4% (Arabic Q7 85%; Hebrew and Urdu poor; table in
+  `results.md`).
+- **Noisy terms removed.** The hand check and the language and country spikes
+  showed these English terms matching other meanings: "cost" about AI pricing,
+  "premium" plans, "translate" (almost always about putting medical jargon into
+  plain words, which is a health-literacy signal), "blind" (blindly trust),
+  "jail" (jailbreak), "medicare" (news of a model hacking Medicare), and
+  "single mom" matching "single moment". Words that mean something else in
+  another language also had to go: Portuguese *costumo* (matched by English
+  "cost*"), *visto*, *fila* in *filantrópico*, *preso*; Italian *parole* and *attese*;
+  Arabic *وحيد* ("only"); Turkish *yalnız* ("only"); Russian *в первую очередь*
+  ("first of all") and *побочные* ("side effects"); German *gekündigt*
+  (cancelled a subscription) and *Missbrauch* (AI misuse).
+  `tables/term_noise.csv` flags the terms that still fall mostly outside care
+  talk or inside AI-pricing talk.
+
+Treat every count here as a candidate rate, not prevalence.
+
+## 3. Top barriers by language and country
+
+Candidates per 1,000 interviews. Cross-language differences mix real
+differences with differences in how complete each language's lexicon is.
+Comparisons within one language are cleaner (third table).
+
+| Language (interviews) | 1st | 2nd | 3rd | Cost of care | Insurance | Waits |
+|---|---|---|---|---:|---:|---:|
+| English (93,372) | Job loss 47 | Cost of care 31 | Poverty, cost of living 22 | 30.8 | 12.3 | 4.0 |
+| Spanish (23,744) | Job loss 39 | Poverty, cost of living 29 | Housing 12 | 9.6 | 2.6 | 2.8 |
+| Portuguese (12,765) | Job loss 32 | Poverty, cost of living 23 | Hunger 20 | 10.3 | 2.5 | 5.8 |
+| Japanese (11,787) | Caregiving 36 | Loneliness 34 | Job loss 22 | 5.6 | 3.5 | 9.7 |
+| French (11,561) | Poverty, cost of living 30 | Job loss 29 | Caregiving 15 | 12.9 | 7.5 | 5.5 |
+| German (7,024) | Job loss 37 | Loneliness 22 | Insurance 11 | 2.6 | 11.4 | 3.1 |
+| Korean (6,308) | Loneliness 32 | Job loss 30 | Housing 24 | 12.5 | 4.6 | 1.6 |
+| Italian (5,276) | Job loss 24 | Poverty, cost of living 20 | Cost of care 11 | 11.2 | 3.4 | 2.6 |
+| Russian (3,345) | Job loss 48 | Loneliness 25 | Housing 19 | 5.7 | 3.9 | 3.9 |
+| Chinese (2,426) | Job loss 66 | Loneliness 25 | Poverty, cost of living 24 | 9.1 | 6.6 | 2.9 |
+| Indonesian (1,844) | Job loss 27 | Poverty, cost of living 25 | Loneliness 15 | 5.4 | 2.7 | 0.5 |
+| Arabic (1,074) | Poverty, cost of living 47 | Hunger 25 | Job loss 23 | 10.2 | 0.0 | 1.9 |
+| Turkish (976) | Job loss 78 | Poverty, cost of living 32 | Housing 17 | 8.2 | 3.1 | 1.0 |
+
+![By language](figures/fig2_by_language.png)
+
+| Country (interviews) | 1st | 2nd | 3rd | Cost of care | Insurance | Waits |
+|---|---|---|---|---:|---:|---:|
+| US (32,003) | Job loss 53 | Cost of care 45 | Insurance 28 | 45.1 | 28.1 | 3.7 |
+| JP (12,883) | Loneliness 33 | Caregiving 33 | Job loss 24 | 6.9 | 3.8 | 8.9 |
+| BR (12,411) | Job loss 31 | Poverty, cost of living 23 | Hunger 19 | 11.0 | 2.5 | 5.5 |
+| IN (11,992) | Job loss 50 | Cost of care 24 | Loneliness 17 | 24.2 | 3.4 | 1.8 |
+| DE (8,948) | Job loss 38 | Loneliness 23 | Poverty, cost of living 12 | 9.8 | 10.1 | 2.9 |
+| FR (7,739) | Job loss 30 | Poverty, cost of living 29 | Caregiving 15 | 14.9 | 6.5 | 6.6 |
+| KR (6,248) | Loneliness 31 | Job loss 29 | Housing 23 | 13.0 | 4.2 | 1.4 |
+| IT (5,837) | Job loss 24 | Poverty, cost of living 19 | Cost of care 12 | 12.2 | 3.3 | 2.9 |
+| MX (5,590) | Job loss 35 | Poverty, cost of living 25 | Loneliness 13 | 12.7 | 5.2 | 2.0 |
+| GB (4,987) | Job loss 54 | Cost of care 27 | Loneliness 26 | 27.1 | 4.2 | 9.8 |
+| AR (4,271) | Job loss 47 | Poverty, cost of living 29 | Hunger 16 | 9.6 | 3.3 | 1.4 |
+| CA (4,156) | Job loss 51 | Cost of care 27 | Loneliness 26 | 26.7 | 5.3 | 9.9 |
+
+![By country](figures/fig3_by_country.png)
+
+| Interview language, country (interviews) | Cost of care | Insurance | Waits | Understanding and navigating | Housing | Hunger |
+|---|---:|---:|---:|---:|---:|---:|
+| English, US (29,890) | 47.7 | 29.6 | 3.8 | 17.1 | 14.5 | 23.9 |
+| English, GB (4,736) | 28.3 | 4.2 | 10.1 | 9.1 | 7.2 | 18.4 |
+| English, CA (3,453) | 28.4 | 4.9 | 11.0 | 12.5 | 13.6 | 22.3 |
+| English, AU (2,323) | 17.6 | 10.3 | 4.3 | 13.8 | 11.2 | 23.2 |
+| English, IN (11,491) | 25.0 | 3.5 | 1.8 | 10.9 | 5.7 | 10.7 |
+| English, NG (3,373) | 15.4 | 0.3 | 0.9 | 3.9 | 1.8 | 9.8 |
+| Spanish, MX (4,862) | 9.9 | 4.3 | 1.6 | 2.9 | 2.5 | 7.8 |
+| Spanish, AR (3,971) | 8.8 | 3.3 | 1.3 | 1.8 | 13.1 | 15.6 |
+| Spanish, CO (3,457) | 9.0 | 3.5 | 2.6 | 2.3 | 9.5 | 11.6 |
+| Spanish, ES (3,045) | 9.5 | 0.7 | 6.6 | 2.0 | 38.1 | 9.5 |
+| Spanish, CL (1,793) | 13.9 | 4.5 | 8.9 | 5.0 | 13.4 | 8.9 |
+| Spanish, PE (1,547) | 11.6 | 1.9 | 1.3 | 0.0 | 9.0 | 10.3 |
+
+![Within language](figures/fig7_within_language.png)
+
+Patterns I would trust enough to check by reading: cost and insurance in the
+United States, waits in Britain, Canada, Spain and Chile, housing in Spain,
+caregiving (介護, elder care) in Japan, and job loss in Chinese- and
+Turkish-language interviews. Anything that rests on a single language's
+lexicon (for example Korean loneliness) needs a native-speaker check first.
+
+## 4. Codebook gaps, ranked by how often they appear
+
+Without the codebook I cannot mark which categories are gaps, so this ranks all
+25. The five gaps named in the brief are marked. Ranking uses the estimated
+number of English interviews that state the barrier: English candidates times
+strict precision.
+
+**Precision check.** I read 20 seeded candidate hits per category in English
+(476 still candidates under the final lexicon) and 8 per language for four
+categories in Spanish, Portuguese, French, German and Japanese. Labels:
+*personal* (speaker or someone close experienced it), *general* (stated as a
+present fact), *implied* (a wish, proposal or hypothetical), *not relevant*.
+Strict precision = personal + general; lenient adds implied. Labels are in
+`precision_review.csv` by interview ID and turn.
+
+| Rank | Category | Named in brief | Candidates, all languages | Strict precision, English (n) | Lenient | Personal share of strict | Stated per 1,000 English interviews (95% CI) |
+|---:|---|:---:|---:|---:|---:|---:|---:|
+| 1 | Unemployment and job loss |  | 7,364 | 0.45 (20) | 0.60 | 78% | 21.1 (12.1 to 30.9) |
+| 2 | Loneliness and lack of social support |  | 3,349 | 0.75 (20) | 0.95 | 67% | 15.5 (11.0 to 18.3) |
+| 3 | Poverty, low income, debt and cost of living |  | 4,141 | 0.35 (20) | 0.95 | 29% | 7.9 (4.1 to 12.7) |
+| 4 | Health insurance coverage, denials and authorizations |  | 1,539 | 0.47 (19) | 0.89 | 67% | 5.8 (3.4 to 8.4) |
+| 5 | Food insecurity and hunger |  | 2,549 | 0.30 (20) | 0.80 | 17% | 5.1 (2.5 to 8.9) |
+| 6 | Cost of care, medicines or insurance premiums |  | 3,687 | 0.15 (20) | 0.70 | 0% | 4.6 (1.6 to 11.1) |
+| 7 | Understanding results and jargon, knowing where to go |  | 1,256 | 0.40 (20) | 0.65 | 38% | 4.6 (2.5 to 7.1) |
+| 8 | Housing instability, homelessness and housing cost |  | 1,608 | 0.30 (20) | 0.55 | 33% | 2.5 (1.2 to 4.3) |
+| 9 | Low literacy or limited schooling |  | 1,054 | 0.30 (20) | 0.55 | 33% | 2.1 (1.0 to 3.7) |
+| 10 | Waits, appointment availability and workforce shortages |  | 763 | 0.45 (20) | 0.80 | 33% | 1.8 (1.0 to 2.6) |
+| 11 | Caregiving duties and child or elder care | yes | 1,480 | 0.25 (20) | 0.50 | 100% | 1.7 (0.8 to 3.3) |
+| 12 | Paperwork, referrals and administrative hurdles in care |  | 756 | 0.35 (20) | 0.85 | 0% | 1.3 (0.7 to 2.1) |
+| 13 | Utility bills and shutoffs |  | 456 | 0.40 (20) | 0.80 | 62% | 1.1 (0.6 to 1.7) |
+| 14 | Misdiagnosis, errors and care that did not fit the need |  | 407 | 0.50 (20) | 0.60 | 30% | 1.1 (0.7 to 1.6) |
+| 15 | Disability and physical or sensory accessibility |  | 407 | 0.45 (20) | 0.95 | 89% | 1.0 (0.6 to 1.5) |
+| 16 | Not listened to, rushed visits, dismissed by clinicians |  | 344 | 0.35 (17) | 0.41 | 50% | 0.6 (0.3 to 1.0) |
+| 17 | Interpersonal violence and safety at home |  | 422 | 0.35 (20) | 0.65 | 100% | 0.6 (0.3 to 0.9) |
+| 18 | Stigma, shame or fear of being judged when seeking care |  | 309 | 0.25 (20) | 0.35 | 0% | 0.5 (0.2 to 1.0) |
+| 19 | Distance, rural location and transportation |  | 577 | 0.15 (20) | 0.65 | 33% | 0.4 (0.1 to 1.0) |
+| 20 | Incarceration and criminal-legal history |  | 858 | 0.06 (16) | 0.19 | 100% | 0.4 (0.1 to 1.8) |
+| 21 | Distrust of clinicians or the system, discrimination | yes | 365 | 0.15 (20) | 0.65 | 67% | 0.2 (0.1 to 0.5) |
+| 22 | Language barriers and interpreters in care | yes | 142 | 0.25 (20) | 0.70 | 80% | 0.1 (0.1 to 0.2) |
+| 23 | Immigration status, visas and fear linked to status | yes | 197 | 0.10 (20) | 0.20 | 50% | 0.1 (0.0 to 0.2) |
+| 24 | Internet, device or digital-skill barriers | yes | 39 | 0.10 (20) | 0.25 | 0% | 0.0 (0.0 to 0.1) |
+| 25 | Time off work, clinic hours and time constraints |  | 68 | 0.50 (4) | 0.75 | 100% | 0.0 (0.0 to 0.0) |
+
+![Gaps ranked](figures/fig4_gaps_ranked.png)
+
+Notes on the ranking:
+
+- Language barriers in general are not rare. Anthropic's own Q6 tag "Language
+  barriers" marks 1,283 interviews, but only 27 of those also have a care-anchored
+  keyword hit. The same holds for discrimination (3,111 tagged, 69 overlap) and
+  digital skills (7,743 tagged, 6 overlap). People raise these topics, but
+  seldom tied to getting care.
+- Precision outside English was checked only for four categories. Strict
+  precision was similar for waits (20 of 35, 0.57) and lower for insurance
+  (6 of 37, 0.16), job loss (10 of 35, 0.29) and cost (3 of 15, 0.20). The
+  stated-per-1,000 column is English only for that reason.
+- 42% of English utility-bill candidates mention data centers in the same turn:
+  people describe AI infrastructure raising their electricity bills.
+
+## 5. Where in the interview barriers appear
+
+Percent of candidate turns outside question 6 (interviews where Q6 and Q7 were
+both located). The baseline is where the same kind of text falls anyway: 57% of
+health-anchored participant turns and 92% of all participant turns are outside
+Q6.
+
+| Category | Kind | Candidate turns outside Q6 | Baseline |
+|---|---|---:|---:|
+| Utility bills and shutoffs | social need | 92% | 92% |
+| Loneliness and lack of social support | social need | 92% | 92% |
+| Interpersonal violence and safety at home | social need | 88% | 92% |
+| Unemployment and job loss | social need | 84% | 92% |
+| Incarceration and criminal-legal history | social need | 79% | 92% |
+| Housing instability, homelessness and housing cost | social need | 72% | 92% |
+| Caregiving duties and child or elder care | social need | 72% | 92% |
+| Stigma, shame or fear of being judged when seeking care | access | 71% | 57% |
+| Poverty, low income, debt and cost of living | social need | 66% | 92% |
+| Language barriers and interpreters in care | access | 66% | 57% |
+| Low literacy or limited schooling | social need | 64% | 92% |
+| Not listened to, rushed visits, dismissed by clinicians | access | 63% | 57% |
+| Food insecurity and hunger | social need | 62% | 92% |
+| Immigration status, visas and fear linked to status | access | 60% | 57% |
+| Distrust of clinicians or the system, discrimination | access | 58% | 57% |
+| Understanding results and jargon, knowing where to go | access | 57% | 57% |
+| Time off work, clinic hours and time constraints | access | 54% | 57% |
+| Health insurance coverage, denials and authorizations | access | 46% | 57% |
+| Disability and physical or sensory accessibility | access | 45% | 57% |
+| Misdiagnosis, errors and care that did not fit the need | access | 43% | 57% |
+| Internet, device or digital-skill barriers | access | 42% | 57% |
+| Distance, rural location and transportation | access | 34% | 57% |
+| Cost of care, medicines or insurance premiums | access | 30% | 57% |
+| Paperwork, referrals and administrative hurdles in care | access | 19% | 57% |
+| Waits, appointment availability and workforce shortages | access | 18% | 57% |
+
+![Outside Q6](figures/fig5_outside_q6.png)
+
+Mostly outside Q6: every social need, and the interpersonal care barriers
+(stigma, language, not being listened to), which also run above their 57%
+baseline. Concentrated in Q6: system-level barriers people list as things AI
+should fix (waits, paperwork, cost, distance). In absolute terms social needs
+sit mostly outside Q6, but relative to the 92% baseline most are
+over-represented in Q6, again because people list them as problems for AI to
+solve.
+
+**Co-occurring barriers** (pairs with at least 100 interviews; lift = observed
+over expected by chance):
+
+| Category A | Category B | Interviews with both | Lift |
+|---|---|---:|---:|
+| Insurance | Understanding and navigating | 114 | 11.0 |
+| Cost of care | Insurance | 293 | 9.7 |
+| Hunger | Poverty, cost of living | 375 | 6.6 |
+| Hunger | Housing | 141 | 6.4 |
+| Housing | Poverty, cost of living | 151 | 4.2 |
+| Cost of care | Understanding and navigating | 105 | 4.2 |
+| Hunger | Job loss | 274 | 2.7 |
+| Poverty, cost of living | Job loss | 405 | 2.5 |
+
+![Co-occurrence](figures/fig6_cooccurrence.png)
+
+## 6. Three codebook changes to consider
+
+These depend on what the codebook already has, which I could not see.
+
+1. **Add a stance attribute to every barrier code: experienced (self or close
+   other), stated as a present fact, or wished for.** In the English hand check,
+   32% of candidate hits were wishes or hypotheticals and only 16% were
+   personal. For cost of care, 11 of 20 were wishes and none was personal.
+   Without the attribute, a count of cost codes mixes people who could not
+   afford care with people who hope AI will lower prices. That difference
+   decides whether a finding reads "people report barriers" or "people want AI
+   to remove barriers".
+2. **If the coding unit is the Q6 answer, code barrier mentions in every
+   answer.** 81% of the personal accounts in the English hand check (63 of 78)
+   came from answers outside Q6. Among clear statements, 67% of those outside
+   Q6 were personal (63 of 94), against 26% inside Q6 (15 of 58). Stigma, language, and not being listened to also run above
+   their baseline outside Q6. A Q6-only codebook will mostly capture wish lists
+   (46% of Q6 hits were wishes) and miss the first-hand stories in the answers
+   about AI making something better or worse.
+3. **Adjust categories to match what appears.**
+   (a) Keep insurance and coverage separate from cost, and pair it with
+   navigation. Insurance has the most personal accounts among care barriers,
+   and it co-occurs with navigation at 11 times chance.
+   (b) Add caregiving if absent. It is the most frequent of the five brief gaps,
+   and all 5 clear hits were personal.
+   (c) Fold language access, immigration status and digital access into one
+   "other structural barrier, specify" code. At about 0.1 per 1,000 English
+   interviews, a 1,000-interview sample would be expected to hold about 0.1
+   interviews with each; separate codes cannot be estimated.
+   (d) Add an "AI as cause" flag for social needs: 68% of job-loss hits sit in
+   turns about AI, and 42% of English utility-bill candidates blame data
+   centers.
+
+## 7. Organizing the interviews (the index)
+
+`interview_index.csv.gz` has one row per interview (187,098 rows, 53 columns,
+IDs and derived fields only; column guide in `README.md`). It records language,
+country, length, which question prompts were located, Anthropic's health and
+related tags, health-term counts, a health-relevance tier, where each
+category's candidates fall (`q6`, `out`, `both`), and the content warnings.
+
+- Health relevance: none 90,423; low 30,427; medium 48,945; high 17,303.
+- 28,418 interviews (15.2%) have at least one keyword candidate.
+- 1,654 interviews carry a suicide or self-harm warning. They stay in every
+  count and have `never_quote = 1`; the review sampler skipped them, and no
+  text from any interview is in this repository.
+
+**Sample comparison: not run.** No sample file was available. To run it:
+`python3 -I scripts/explore/compare_sample.py --ids <ids.csv> --out
+docs/sdoh_map/sample_comparison.md`. It reports, for about 70 fields, the
+sample share, the full-set share, Cohen's h, and z against simple random
+sampling of the same size. A test on a random 500-interview draw (not
+committed) flagged 5 rows at |z| > 2, about what chance predicts.
+
+## 8. What keyword search cannot tell us
+
+- **Prevalence.** Candidates are not people with barriers. Strict precision
+  ranges from 0.06 (incarceration) to 0.75 (loneliness). Recall is unmeasured:
+  there is no gold-standard set, and paraphrases without a listed term (skipping
+  doses to stretch medicine) are missed.
+- **Experience versus wish.** Only reading separates someone who went without
+  care because of cost from someone who hopes AI will lower prices. The hand check shows the
+  mix but covers 20 hits per category.
+- **Negation, irony, and who is affected**, beyond what the hand check shows.
+- **Cross-language comparison.** Rates partly reflect how complete each
+  language's term list is. My translations have not been reviewed by native
+  speakers. Interviews in the roughly 70 other languages (2.3%) are searched
+  with English terms only.
+- **Who answered.** 187,098 of 490,074 interviewees opted in to publication,
+  and all are Claude users. The opening interviewer turn asks people not to
+  share health details, which likely suppresses personal health accounts. The
+  Q6 prompt names health care as an example, which likely raises health talk
+  in Q6.
+
+## 9. What I could not check
+
+- The codebook and the laptop sample (absent, as above).
+- Framework source documents. The session's network policy blocked health.gov,
+  cms.gov, prapare.org and nachc.org. Items marked *recall* above need a check
+  against the source before they go in a paper.
+- The precision labels have one reviewer, this Claude session, unblinded, with
+  no second coder and no agreement statistic. They should be re-labelled by a
+  person before any number here is cited. Time off work has only 4 English
+  candidates checked.
+- Segmentation: Q7 was located in 85% of Arabic interviews, and in only about
+  35% of Hebrew and 56% of Urdu interviews; 0.8% of all interviews have no
+  located question boundaries and 1.6% lack a located Q7.
+- Content warnings may be missing or wrong (the dataset README says so).
+- `lexicon.yaml` contains short fragments of the interviewer's scripted
+  questions (for example the words that open Q7 in each language) as
+  segmentation anchors. That is interviewer text, not participant text, but it
+  is text from the dataset; remove those lists before publishing if you read
+  the data rule strictly.
+
+## Files and how to rerun
+
+- `scripts/explore/`: `lexicon.yaml`, `frameworks.yaml`, `lexscan.py`,
+  `build_precision.py`, `report.py`, `crosswalk.py`, `compare_sample.py`,
+  `README.md` (run order and setup).
+- `docs/sdoh_map/`: this file, `crosswalk.md`, `codebook_gaps.md`,
+  `results.md` (every generated table), `precision_review.csv`,
+  `interview_index.csv.gz`, `tables/`, `figures/`.
+- Downloaded data and review snippets stay in `scripts/explore/_local/`, which
+  is gitignored.

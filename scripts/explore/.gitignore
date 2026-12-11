@@ -1,0 +1,4 @@
+# Downloaded interview data and any outputs that contain interview text.
+# Never commit this folder: the repo is public.
+_local/
+__pycache__/
