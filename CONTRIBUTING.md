@@ -5,8 +5,9 @@ assumes them.
 
 ## Branches and pull requests
 
-1. Start from an issue. Drafts are in `docs/issues/`; the owner opens them on
-   GitHub.
+1. Start from an issue. Open issues are on GitHub and listed in
+   `docs/issues/README.md`. To propose a new one, add a draft to `docs/issues/`;
+   the owner opens it on GitHub.
 2. Branch from an up-to-date `main`:
    `git switch main && git pull && git switch -c <your-github-handle>/<short-topic>`.
 3. Keep each pull request to one question or change. Commit in small steps with
