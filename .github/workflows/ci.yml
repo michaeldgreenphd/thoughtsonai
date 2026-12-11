@@ -22,6 +22,10 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider
       - name: Privacy check (paths, local paths, keys, emails, CSV text columns, paid-model code)
         run: python scripts/privacy_check.py --all
+      - name: Build the site
+        run: python site/build.py
+      - name: Privacy check on the built site
+        run: python scripts/privacy_check.py --dir _site
 
   no-interview-text:
     # Downloads the public interviews (CC BY 4.0) and fails if any tracked file
@@ -37,7 +41,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install "pyarrow>=15"
+      - run: python -m pip install "pyarrow>=15" "markdown>=3.5"
       - name: Cache the interview data
         uses: actions/cache@v4
         with:
@@ -49,3 +53,7 @@ jobs:
           test -f scripts/explore/_local/raw/transcripts.parquet || curl -fsSL -o scripts/explore/_local/raw/transcripts.parquet https://institute.anthropic.com/your-thoughts-on-ai/download/transcripts.parquet
       - name: Check tracked files against participant turns
         run: python scripts/privacy_check.py --all --against-data scripts/explore/_local/raw/transcripts.parquet
+      - name: Build the site
+        run: python site/build.py
+      - name: Check the built site against participant turns (quotes.html may show only the listed quotes)
+        run: python scripts/privacy_check.py --dir _site --against-data scripts/explore/_local/raw/transcripts.parquet

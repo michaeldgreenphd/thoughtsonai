@@ -14,3 +14,6 @@ scripts/explore/_local/
 .env
 .env.*
 .ipynb_checkpoints/
+
+# Built site (python site/build.py)
+_site/

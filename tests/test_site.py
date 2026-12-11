@@ -1,0 +1,175 @@
+"""The public site: the build (site/build.py) and the privacy check on built output (privacy_check.py --dir)."""
+
+from __future__ import annotations
+
+import collections
+import html
+import importlib.util
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+pc = load("privacy_check", "scripts/privacy_check.py")
+build = load("site_build", "site/build.py")
+PAGES = [f for f, _ in build.PAGES]
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory, monkeypatch_module):
+    out = tmp_path_factory.mktemp("site")
+    monkeypatch_module.setattr("sys.argv", ["build.py", "--out", str(out)])
+    build.main()
+    return out
+
+
+@pytest.fixture(scope="module")
+def monkeypatch_module():
+    mp = pytest.MonkeyPatch()
+    yield mp
+    mp.undo()
+
+
+def text_of(page: str) -> str:
+    """Visible text, without the interview quotes (which are verbatim and exempt from wording rules)."""
+    page = re.sub(r"<blockquote>.*?</blockquote>", " ", page, flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", " ", page))
+
+
+def test_pages_exist_with_one_title_and_the_same_navigation(site):
+    for f in PAGES:
+        page = (site / f).read_text(encoding="utf-8")
+        assert len(re.findall(r"<h1[ >]", page)) == 1, f
+        nav = re.search(r'<nav class="site-nav".*?</nav>', page, flags=re.S).group(0)
+        assert re.findall(r'href="([^"]+)"', nav) == PAGES
+        assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav) == [f]
+
+
+def test_no_scripts_and_nothing_loaded_from_other_sites(site):
+    for f in PAGES:
+        page = (site / f).read_text(encoding="utf-8")
+        assert "<script" not in page and "<iframe" not in page and "<img" not in page
+        assert re.findall(r'<link[^>]+href="([^"]+)"', page) == ["style.css"]
+    css = (site / "style.css").read_text(encoding="utf-8")
+    assert "http" not in css and all((site / u).exists() for u in re.findall(r'url\("([^"]+)"\)', css))
+
+
+def test_ids_are_unique_and_local_links_resolve(site):
+    for f in PAGES:
+        page = (site / f).read_text(encoding="utf-8")
+        ids = re.findall(r'\bid="([^"]+)"', page)
+        assert [k for k, n in collections.Counter(ids).items() if n > 1] == [], f
+        for href in re.findall(r'href="([^"]+)"', page):
+            if href.startswith("#"):
+                assert href[1:] in ids, (f, href)
+            elif not href.startswith("http"):
+                assert (site / href.split("#")[0]).exists(), (f, href)
+
+
+def test_every_findings_table_states_measure_unit_denominator_cohort_and_script(site):
+    page = (site / "findings.html").read_text(encoding="utf-8")
+    sections = re.split(r'<h2 id="t\d+">', page)[1:]
+    assert len(sections) == 9
+    for k, sec in enumerate(sections, 1):
+        sec = sec.split('<h2 id="limits">')[0]
+        for label in ("Measure", "Unit", "Denominator", "Cohort and filter", "Kind of number", "Made by", "Data"):
+            assert f"<dt>{label}</dt>" in sec, (k, label)
+        assert re.search(r"<dt>Made by</dt><dd>.*?/blob/main/scripts/", sec, flags=re.S), k
+        assert sec.count("<table>") == 1 and "<caption>" in sec, k
+        assert re.search(r"<dt>Denominator</dt><dd>[^<]*\d", sec) or "each row gives its n" in sec, k
+
+
+def test_precision_figures_carry_the_provisional_label(site):
+    page = (site / "findings.html").read_text(encoding="utf-8")
+    label = build.PROVISIONAL
+    assert label == "Provisional: self-labelled, awaiting blind human re-label"
+    checked = 0
+    for sec in re.split(r'<h2 id="t\d+">', page)[1:]:
+        if "Strict share" in sec or "Estimate per 1,000" in sec:  # sections 2 and 3: built on the model's labels
+            assert f'<p class="provisional">{label}.</p>' in sec, sec[:60]
+            assert "Human grade: Not assessed" in sec
+            checked += 1
+    assert checked == 2
+    for caption in re.findall(r"<caption>(.*?)</caption>", page, flags=re.S):
+        if re.search(r"model|estimated", caption, flags=re.I):
+            assert label in caption, caption
+    assert label in (site / "methods.html").read_text(encoding="utf-8")
+
+
+def test_no_unsupported_claims(site):
+    banned = re.compile(r"\b(validated|accurate|trusted|clinically proven|proven|guaranteed)\b", re.I)
+    for f in PAGES:
+        found = banned.findall(text_of((site / f).read_text(encoding="utf-8")))
+        assert found == [], (f, found)
+    for f in PAGES:
+        assert "not peer reviewed" in text_of((site / f).read_text(encoding="utf-8")).lower()
+
+
+def test_numbers_match_the_tables(site):
+    page = text_of((site / "findings.html").read_text(encoding="utf-8"))
+    assert "187,098 public interviews" in page and "n = 93,372 English-language interviews" in page
+    rows = re.findall(r"against[^\d]*?(\d+)\s+78\b", page)  # Table 9: fields that differ, then fields tested
+    assert rows == ["19", "2", "9", "0"], rows
+
+
+def test_built_site_passes_the_privacy_check(site):
+    listed = pc.parse_quotes((ROOT / pc.QUOTES).read_text(encoding="utf-8"))[0]
+    files, texts, problems = pc.check_dir(site, listed, set())
+    assert problems == [] and set(PAGES) <= set(files)
+
+
+# ---- privacy_check.py --dir on a synthetic site (the quote is invented)
+
+QUOTE = "the quiet lighthouse keeper counted every passing ship before dawn each morning"
+OTHER = "a second invented sentence about orange kites drifting slowly over the empty harbour wall"
+LISTED = [{"line": 1, "quote": QUOTE, "id": "r1-ok", "turn": 1}]
+
+
+@pytest.fixture
+def data(tmp_path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    turns = [{"idx": 0, "role": "assistant", "text": "What would you like to change?"},
+             {"idx": 1, "role": "user", "text": f"Some words first. {QUOTE}. And then {OTHER}."}]
+    path = tmp_path / "interviews.parquet"
+    pq.write_table(pa.Table.from_pylist([{"id": "r1-ok", "content_warnings": [], "turns": turns}]), path)
+    return path
+
+
+def run_dir(tmp_path, data, pages):
+    base = tmp_path / "built"
+    base.mkdir(parents=True)
+    for name, body in pages.items():
+        (base / name).write_text(f"<!doctype html><html><body>{body}</body></html>", encoding="utf-8")
+    files, texts, problems = pc.check_dir(base, LISTED, set())
+    return problems + pc.check_against_data(texts, data, False)
+
+
+def test_listed_quote_is_allowed_on_the_quotes_page_only(tmp_path, data):
+    quote = f"<blockquote><p>{QUOTE.capitalize().replace('keeper', '<em>keeper</em>')}</p></blockquote>"
+    exact = f"<blockquote><p>{QUOTE}</p></blockquote>"
+    assert run_dir(tmp_path / "a", data, {"quotes.html": exact, "index.html": "<p>Nothing quoted here.</p>"}) == []
+    out = run_dir(tmp_path / "b", data, {"quotes.html": exact, "index.html": exact})
+    assert any(p.startswith("index.html") and "quotes belong only there" in p for p in out)
+    assert any(p.startswith("index.html") and "participant turn" in p for p in out)
+    # a quote that is altered (here: case and markup) is no longer the listed quote, so it is checked as text
+    assert any(p.startswith("quotes.html") for p in run_dir(tmp_path / "c", data, {"quotes.html": quote}))
+
+
+def test_other_interview_text_fails_anywhere_even_inside_markup(tmp_path, data):
+    hidden = OTHER.replace("orange kites", "<strong>orange</strong> <a href='x.html'>kites</a>")
+    for name in ("quotes.html", "findings.html"):
+        out = run_dir(tmp_path / name, data, {name: f"<p>{hidden}</p>"})
+        assert any(p.startswith(name) and "participant turn" in p for p in out), name
+

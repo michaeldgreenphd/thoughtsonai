@@ -4,6 +4,7 @@
     python scripts/privacy_check.py --all             # every tracked file
     python scripts/privacy_check.py --diff origin/main  # files changed against a base
     python scripts/privacy_check.py --all --against-data scripts/explore/_local/raw/transcripts.parquet
+    python scripts/privacy_check.py --dir _site       # the built site (python site/build.py), not tracked by git
 
 Fails (exit 1) when a checked file:
   1. is interview data or local output: anything under _local/, .parquet,
@@ -35,6 +36,10 @@ Fails (exit 1) when a checked file:
      from an interview with no content warning. A listed quote that appears in
      any other tracked file also fails. The owner reviews every quote before it
      is added.
+  8. with --dir: the same checks on every file of a built folder. Pages are
+     read as visible text, so markup cannot hide or break a match. The listed
+     quotes may appear on the site's quotes page (quotes.html) and nowhere
+     else; everything else on that page is checked like any other text.
 
 Uses only the standard library, plus pyarrow for --against-data.
 """
@@ -43,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
 import re
@@ -81,6 +87,7 @@ SHINGLE = 10
 WORD = re.compile(r"[^\W_]+")  # letters and digits; underscores, punctuation and symbols split words
 SELF = {"scripts/privacy_check.py", "tests/test_privacy_check.py"}
 QUOTES = "docs/quotes.md"
+SITE_QUOTES_PAGE = "quotes.html"  # the one built page that may show the listed quotes
 QUOTE_TYPES = {"barrier": 25, "ai_limited_by_real_world": 40}  # type: most words
 ATTRIBUTION = re.compile(r"^Interview `(?P<id>[^`]+)`, turn (?P<turn>\d+)\b")
 QUOTE_TYPE = re.compile(r"\bType: (?P<type>\w+)\.")
@@ -198,6 +205,18 @@ def quotes_elsewhere(texts: dict[str, str], quotes: list[dict]) -> list[str]:
     return out
 
 
+def site_text(path: str, text: str, quotes: list[dict]) -> str:
+    """Visible text of a built file. On the site's quotes page the listed quotes are blanked, the rest is kept."""
+    if Path(path).suffix.lower() in {".html", ".htm", ".svg"}:
+        text = re.sub(r"<[^>]*>", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)  # tags to spaces, lines kept
+        text = html.unescape(text)
+    if path == SITE_QUOTES_PAGE:
+        for q in quotes:
+            exact = r"\s+".join(re.escape(w) for w in q["quote"].split())
+            text = re.sub(r"(?<!\w)" + exact + r"(?!\w)", " | ", text)
+    return text
+
+
 def in_turn(quote: str, text: str) -> bool:
     """The quote appears word for word in the turn, starting and ending on whole words (spacing aside)."""
     q, t = " ".join(quote.split()), " ".join(text.split())
@@ -278,44 +297,65 @@ def check_against_data(texts: dict[str, str], data: Path, show: bool) -> list[st
     return out
 
 
+def readable(path: str, raw: bytes) -> bool:
+    return Path(path).suffix.lower() in TEXT_SUFFIXES and len(raw) <= 20_000_000 and b"\0" not in raw[:4096]
+
+
+def check_dir(base: Path, quotes: list[dict], allow: set[str]) -> tuple[list[str], dict[str, str], list[str]]:
+    """Files, visible texts and problems for a built folder (--dir), given the quotes listed in docs/quotes.md."""
+    files = sorted(f.relative_to(base).as_posix() for f in base.rglob("*") if f.is_file())
+    problems, texts = [], {}
+    for path in files:
+        problems += [f"{path}: {why}" for rx, why in FORBIDDEN_PATHS if rx.search(path)]
+        raw = (base / path).read_bytes()
+        if readable(path, raw):
+            text = raw.decode("utf-8", errors="replace")
+            problems += check_text(path, text, allow)
+            texts[path] = site_text(path, text, quotes)
+    return files, texts, problems + quotes_elsewhere(texts, quotes)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--staged", action="store_true")
     g.add_argument("--all", action="store_true")
     g.add_argument("--diff", metavar="BASE")
+    g.add_argument("--dir", type=Path, metavar="DIR", help="check every file under a built folder, such as _site")
     ap.add_argument("--against-data", type=Path, metavar="PARQUET")
     ap.add_argument("--show", action="store_true",
                     help="print the matching words for --against-data (local use only, never in CI)")
     a = ap.parse_args()
-    mode = "staged" if a.staged else ("diff" if a.diff else "all")
-    files = select_files(mode, a.diff)
     allow = allowlisted()
-    problems, texts, quotes = [], {}, []
-    for path in files:
-        for rx, why in FORBIDDEN_PATHS:
-            if rx.search(path):
-                problems.append(f"{path}: {why}")
-        if Path(path).suffix.lower() not in TEXT_SUFFIXES:
-            continue
-        try:
-            raw = read(path, mode == "staged")
-        except (OSError, subprocess.CalledProcessError):
-            continue
-        if len(raw) > 20_000_000 or b"\0" in raw[:4096]:
-            continue
-        text = raw.decode("utf-8", errors="replace")
-        problems += check_text(path, text, allow)
-        text, listed = strip_listed_quotes(path, text)
-        quotes += listed
-        if path not in SELF:
-            texts[path] = text
-    if not quotes and mode != "all" and (ROOT / QUOTES).exists():
-        quotes = parse_quotes((ROOT / QUOTES).read_text(encoding="utf-8"))[0]
-    problems += quotes_elsewhere(texts, quotes)
-    if a.against_data:
-        problems += check_against_data(texts, a.against_data, a.show)
-        problems += check_quotes(quotes, a.against_data)
+    listed = parse_quotes((ROOT / QUOTES).read_text(encoding="utf-8"))[0] if (ROOT / QUOTES).exists() else []
+    if a.dir:
+        files, texts, problems = check_dir(a.dir.resolve(), listed, allow)
+        if a.against_data:  # the quotes themselves are checked against the data where they are listed
+            problems += check_against_data(texts, a.against_data, a.show)
+    else:
+        mode = "staged" if a.staged else ("diff" if a.diff else "all")
+        files = select_files(mode, a.diff)
+        problems, texts, quotes = [], {}, []
+        for path in files:
+            problems += [f"{path}: {why}" for rx, why in FORBIDDEN_PATHS if rx.search(path)]
+            try:
+                raw = read(path, mode == "staged")
+            except (OSError, subprocess.CalledProcessError):
+                continue
+            if not readable(path, raw):
+                continue
+            text = raw.decode("utf-8", errors="replace")
+            problems += check_text(path, text, allow)
+            text, found = strip_listed_quotes(path, text)
+            quotes += found
+            if path not in SELF:
+                texts[path] = text
+        if not quotes and mode != "all":
+            quotes = listed
+        problems += quotes_elsewhere(texts, quotes)
+        if a.against_data:
+            problems += check_against_data(texts, a.against_data, a.show)
+            problems += check_quotes(quotes, a.against_data)
     for p in problems:
         print("FAIL", p)
     print(f"privacy check: {len(files)} files, {len(problems)} problem(s)")
