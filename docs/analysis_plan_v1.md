@@ -45,6 +45,10 @@ public repository says about the filter.
   suicide or self-harm content warning went through like the others (1,448
   HEALTH).
 
+**[observed]** The public release marks 1,654 interviews with the suicide or
+self-harm warning (`never_quote` in `docs/sdoh_map/interview_index.csv.gz`).
+Why the pipeline's records count 1,458 has not been checked.
+
 **[to fill]** The code that built the candidate list and its English keyword
 list, which are kept with the local copy of the data. No person has checked the
 labels, and the planned audit of 2,000 NOT_HEALTH interviews has not been run.

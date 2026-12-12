@@ -752,7 +752,9 @@ NOT_HEALTH. Sources: {rec("scripts/prefilter.py")}, {rec("prompts/prefilter_prom
 <li><strong>Flagged interviews.</strong> Interviews with the suicide or self-harm content warning went to the
 filter like any other: 1,448 of the 1,458 are HEALTH. Sources: the <code>prefilter</code> block of
 {rec("config/study.yaml")} and the <code>prefilter</code> section of
-{rec("out/pipeline/report_numbers.json")}.</li>
+{rec("out/pipeline/report_numbers.json")}. The public release marks 1,654 interviews with this warning
+(<code>never_quote</code> in {src("docs/sdoh_map/interview_index.csv.gz")}). Why the pipeline's records count
+1,458 has not been checked.</li>
 <li><strong>No check by people yet.</strong> No person has checked the HEALTH labels. The planned audit,
 which would code 2,000 NOT_HEALTH interviews to estimate what the filter missed, has not been run, and the
 call log has no such step. Source: {rec("docs/data_pipeline.md")}, “Not built yet”.</li>
@@ -786,9 +788,9 @@ more easily than models from two companies, so their agreement says less than it
 the <code>coders</code> block of {rec("config/study.yaml")}.</li>
 <li><strong>Codings that passed validation.</strong> Sonnet's coding passed for 2,499 interviews and Opus's
 for 2,498; both passed for the same 2,498. One interview has a coding from Sonnet only, and one has none from
-either model. Source: the <code>coders</code> section of {rec("out/pipeline/report_numbers.json")}. An
-earlier version of this page, and pull request #1, said that two interviews each had a coding from only one
-model.</li>
+either model. Source: the <code>coders</code> section of {rec("out/pipeline/report_numbers.json")}.
+<a href="{REPO}/pull/1">Pull request #1</a> said that two interviews each had a coding from only one model;
+that was wrong.</li>
 <li><strong>A third coder from another company.</strong> Gemini 4 Neon (<code>gemini-4-neon-xhigh</code>)
 then coded positions 0 to 199. It received the same coder prompt v1, codebook v1 and interview, and never saw
 the Claude codes. All 200 of its codings passed validation. Sources: {rec("scripts/gemini_addon.py")} and

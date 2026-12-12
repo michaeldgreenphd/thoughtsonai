@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import collections
+import csv
 import html
 import importlib.util
 import re
@@ -82,6 +83,18 @@ def test_links_into_this_repository_point_to_files_that_exist(site):
         for href in re.findall(r'href="([^"]+)"', (site / f).read_text(encoding="utf-8")):
             if href.startswith(build.BLOB):
                 assert (ROOT / href[len(build.BLOB):].split("#")[0]).is_file(), (f, href)
+
+
+def test_methods_counts_match_the_public_record(site):
+    # The self-harm-warned count in the public index, which the Methods page sets beside the pipeline's count.
+    import gzip
+
+    with gzip.open(ROOT / "docs/sdoh_map/interview_index.csv.gz", "rt", encoding="utf-8") as f:
+        flagged = sum(r["never_quote"] == "1" for r in csv.DictReader(f))
+    section = " ".join(text_of((site / "methods.html").read_text(encoding="utf-8")).split())
+    assert f"The public release marks {flagged:,} interviews with this warning" in section
+    # The published page never carried PR #1's line about two interviews; only PR #1 did.
+    assert "An earlier version of this page" not in section
 
 
 def test_methods_says_plainly_that_the_pipeline_sources_are_not_public(site):
