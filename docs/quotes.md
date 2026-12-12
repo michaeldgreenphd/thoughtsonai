@@ -1,8 +1,11 @@
 # Quotes from the interviews
 
 The only file in this repository that may quote an interview. On 2026-12-11
-the repository owner picked 13 barrier quotes from 64 candidates (round 1) and
-6 quotes of AI limited by the real world from 24 candidates (round 2).
+the repository owner picked 13 barrier quotes from 64 candidates (round 1),
+6 quotes of AI limited by the real world from 24 candidates (round 2), and 21
+barrier quotes from a separate draw of 65 candidates (round 3; 2 were already
+listed, and the owner later dropped 6 that did not state the barrier they
+were filed under, so 13 were added).
 `scripts/explore/quote_candidates.py` drew the candidates from English
 interviews, and they were then narrowed by hand. None comes from an interview with a
 content warning, and none mentions suicide or self-harm, abuse, sexual health,
@@ -80,6 +83,58 @@ Interview `r1-011m1z3r`, turn 22. Category: Distrust of clinicians or the system
 > specifically i think hospitals, government agencies etc are not utilising ai to help communicate with people with a language barrier
 
 Interview `r1-3gc10olo`, turn 34. Category: Language barriers and interpreters in care. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> healthcare since: 1- I work in it, 2- it is very expensive service, 3- it has many issues and short-comings ,
+
+Interview `r1-45hosdfw`, turn 18. Category: Cost of care, medicines or insurance premiums. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> finding best blood tests for longevity and asking it to find clinics near me and find the cheapest and finding eventually also discounts etc online
+
+Interview `r1-a9awza9d`, turn 4. Category: Cost of care, medicines or insurance premiums. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> In healthcare, I’d want it to accelerate research and tailor care, not let insurers price people by genetic risk.
+
+Interview `r1-gpprrigy`, turn 22. Category: Health insurance coverage, denials and authorizations. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> Similarly, there's a desperate shortage of healthcare providers that we need AI to step in an alleviate.
+
+Interview `r1-iaqpay6i`, turn 30. Category: Waits, appointment availability and workforce shortages. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> mmmhh new efficient workflow, shorter waiting times for patients and more times for us doctors to chill a bit and not burnout
+
+Interview `r1-cf2lf9fc`, turn 34. Category: Waits, appointment availability and workforce shortages. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> Ai can give me a way better service in diagnosing my issue, than the doctor who charges $400 for a 10 minute session.
+
+Interview `r1-8nk1xvip`, turn 26. Category: Not listened to, rushed visits, dismissed by clinicians. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> I know people say to trust doctors over AI, but I had multiple relatives who died due to medical incompetence, misdiagnoses, given wrong medications, etc.
+
+Interview `r1-xzr7rgaw`, turn 24. Category: Misdiagnosis, errors and care that did not fit the need. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> A doctor who acts in negligent manner can be jailed a lawyer disbarred a driver fined, but what are we going to do with AI?
+
+Interview `r1-u8pt9u4a`, turn 26. Category: Misdiagnosis, errors and care that did not fit the need. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> I uploaded an clinical image on Claude and it was so so wrong with diagnosis that I was ashamed of sharing it
+
+Interview `r1-tiepdecz`, turn 14. Category: Stigma, shame or fear of being judged when seeking care. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> It's life-changing for some people, and I don't trust doctors.
+
+Interview `r1-469jf982`, turn 12. Category: Distrust of clinicians or the system, discrimination. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> I never reached therapy in person, I don't know why but I feel distrustful or emotionally burdened.
+
+Interview `r1-rnwj1e2y`, turn 10. Category: Distrust of clinicians or the system, discrimination. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> unintended discrimination of someone with a medical condition that is protected by letting the algorithm decide for us.
+
+Interview `r1-cls3v4dm`, turn 20. Category: Distrust of clinicians or the system, discrimination. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
+
+> My goal was to obtain the highest disability rating that my real, existing symptoms and limitations legitimately supported.
+
+Interview `r1-z739ipy3`, turn 26. Category: Disability and physical or sensory accessibility. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
 ## AI limited by the real world
 
