@@ -4,8 +4,8 @@ The only file in this repository that may quote an interview. On 2026-12-11
 the repository owner picked 13 barrier quotes from 64 candidates (round 1),
 6 quotes of AI limited by the real world from 24 candidates (round 2), and 21
 barrier quotes from a separate draw of 65 candidates (round 3; 2 were already
-listed, and the owner later dropped 2 that did not describe the barrier
-they were filed under, so 17 were added).
+listed, and the owner later dropped 6 that did not state the barrier they
+were filed under, so 13 were added).
 `scripts/explore/quote_candidates.py` drew the candidates from English
 interviews, and they were then narrowed by hand. None comes from an interview with a
 content warning, and none mentions suicide or self-harm, abuse, sexual health,
@@ -88,10 +88,6 @@ Interview `r1-3gc10olo`, turn 34. Category: Language barriers and interpreters i
 
 Interview `r1-45hosdfw`, turn 18. Category: Cost of care, medicines or insurance premiums. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
-> I wont like humans to depend too much on AI at the cost of loosing that conection so, so important in a medical-patient relationship
-
-Interview `r1-pvj09sbt`, turn 30. Category: Cost of care, medicines or insurance premiums. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
 > finding best blood tests for longevity and asking it to find clinics near me and find the cheapest and finding eventually also discounts etc online
 
 Interview `r1-a9awza9d`, turn 4. Category: Cost of care, medicines or insurance premiums. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
@@ -112,10 +108,6 @@ Interview `r1-cf2lf9fc`, turn 34. Category: Waits, appointment availability and 
 
 Interview `r1-8nk1xvip`, turn 26. Category: Not listened to, rushed visits, dismissed by clinicians. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
-> About 5 minutes ago I used local AI for emotional self therapy
-
-Interview `r1-bboormnl`, turn 4. Category: Not listened to, rushed visits, dismissed by clinicians. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
 > I know people say to trust doctors over AI, but I had multiple relatives who died due to medical incompetence, misdiagnoses, given wrong medications, etc.
 
 Interview `r1-xzr7rgaw`, turn 24. Category: Misdiagnosis, errors and care that did not fit the need. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
@@ -123,10 +115,6 @@ Interview `r1-xzr7rgaw`, turn 24. Category: Misdiagnosis, errors and care that d
 > A doctor who acts in negligent manner can be jailed a lawyer disbarred a driver fined, but what are we going to do with AI?
 
 Interview `r1-u8pt9u4a`, turn 26. Category: Misdiagnosis, errors and care that did not fit the need. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
-> I haven't had a dramatic moment where AI, say, found an undiagnosed medical condition.
-
-Interview `r1-4bjpaung`, turn 12. Category: Misdiagnosis, errors and care that did not fit the need. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
 > I uploaded an clinical image on Claude and it was so so wrong with diagnosis that I was ashamed of sharing it
 
@@ -147,10 +135,6 @@ Interview `r1-cls3v4dm`, turn 20. Category: Distrust of clinicians or the system
 > My goal was to obtain the highest disability rating that my real, existing symptoms and limitations legitimately supported.
 
 Interview `r1-z739ipy3`, turn 26. Category: Disability and physical or sensory accessibility. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
-> I’m 100% supportive to medical, health, people with disabilities AI support btw
-
-Interview `r1-0s2im4fb`, turn 38. Category: Disability and physical or sensory accessibility. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
 ## AI limited by the real world
 
