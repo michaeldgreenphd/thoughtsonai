@@ -786,14 +786,15 @@ log.</li>
 <li><strong>Separate, but from one company.</strong> Both coders are Claude models. They can share a mistake
 more easily than models from two companies, so their agreement says less than it would otherwise. Source:
 the <code>coders</code> block of {rec("config/study.yaml")}.</li>
-<li><strong>Codings that passed validation.</strong> Sonnet's coding passed for 2,499 interviews and Opus's
-for 2,498; both passed for the same 2,498. One interview has a coding from Sonnet only, and one has none from
+<li><strong>Usable codings.</strong> Sonnet returned a coding that passed the pipeline's checks on the answer
+for 2,499 interviews, and Opus for 2,498; both did for the same 2,498. These checks are on the answer's form, not
+on whether the codes are right. One interview has a coding from Sonnet only, and one has none from
 either model. Source: the <code>coders</code> section of {rec("out/pipeline/report_numbers.json")}.
 <a href="{REPO}/pull/1">Pull request #1</a> said that two interviews each had a coding from only one model;
 that was wrong.</li>
 <li><strong>A third coder from another company.</strong> Gemini 4 Neon (<code>gemini-4-neon-xhigh</code>)
 then coded positions 0 to 199. It received the same coder prompt v1, codebook v1 and interview, and never saw
-the Claude codes. All 200 of its codings passed validation. Sources: {rec("scripts/gemini_addon.py")} and
+the Claude codes. All 200 of its codings passed the same checks. Sources: {rec("scripts/gemini_addon.py")} and
 {rec("out/gemini/agreement.json")}. Each of its calls is logged in {rec("out/gemini/calls.jsonl")}.</li>
 <li><strong>What “blind” means here.</strong> No coder saw another coder's codes. The Claude codings of the
 200 are the first 200 of their 2,500, not a separate run.</li>
@@ -835,7 +836,8 @@ interviews, seed <code>20261210</code>) and Gwet's AC1, which depends less on ho
 <code>ai_role</code> and <code>outcome</code> are compared by the share of identical answers. These figures
 measure agreement between coders, not whether the codes are right.</p>
 {table("Agreement between Claude Sonnet 5.5 and Claude Opus 5.5, December 10, 2026, coder prompt v1 "
-       "(n = 2,498 interviews coded by both)",
+       "(n = 2,498 interviews coded by both). Statistical estimates on two models' codes; no person has coded "
+       "these interviews.",
        [("Code", "text"), ("Same answer", "num"), ("Cohen's kappa (95% interval)", "num"), ("Gwet's AC1", "num")],
        [[f"<code>{c}</code>", same, k, ac1] for c, same, k, ac1 in CODER_AGREEMENT], "w-56")}
 <p>The two coders disagreed on at least one code in 745 of the 2,498 interviews (29.8%). They gave the same

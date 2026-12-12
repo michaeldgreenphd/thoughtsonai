@@ -97,6 +97,14 @@ def test_methods_counts_match_the_public_record(site):
     assert "An earlier version of this page" not in section
 
 
+def test_coder_agreement_is_labelled_as_an_estimate_on_model_output(site):
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    captions = [c for c in re.findall(r"<caption>(.*?)</caption>", page, flags=re.S) if "Agreement between" in c]
+    assert captions and all("Statistical estimates on two models' codes" in c for c in captions)
+    # "passed validation" reads as "validated"; the page says what the checks cover instead
+    assert "passed validation" not in text_of(page)
+
+
 def test_methods_says_plainly_that_the_pipeline_sources_are_not_public(site):
     section = text_of((site / "methods.html").read_text(encoding="utf-8").split('<h2 id="coders">', 1)[1])
     assert "The sources for this section are not public yet." in " ".join(section.split())
