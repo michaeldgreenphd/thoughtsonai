@@ -10,7 +10,7 @@ checks that both files list the same codes, in the same dimensions.
 - **Evidence:** participant turns only (`role == "user"`).
 - **Population:** health interviews, the interviews the healthcare filter marked
   HEALTH (see `docs/analysis_plan_v1.md`).
-- **v1.1 change (2026-12-11, Michael's decision):** `outcome`, and so
+- **v1.1 change (2026-12-11, study owner's decision):** `outcome`, and so
   `failure_type`, is coded for any health use of AI, whether or not a barrier was
   experienced. `barrier_experienced` stays its own field, so the barrier subset
   is a filter on it. `ai_role` is still only for barriers. The codes themselves
@@ -26,11 +26,9 @@ checks that both files list the same codes, in the same dimensions.
 
 ## Barrier dimensions and subcodes
 
-Dimensions follow Levesque, Harris and Russell (2013), *Int J Equity Health*
-12:18, [doi:10.1186/1475-9276-12-18](https://doi.org/10.1186/1475-9276-12-18):
-five dimensions of accessibility, each paired with an ability of the person. The
-subcodes and where each sits are this project's operationalization, not
-Levesque's.
+The [access framework published in *Int J Equity Health* (2013), 12:18](https://doi.org/10.1186/1475-9276-12-18)
+pairs each of five dimensions of accessibility with an ability of the person.
+This project defines the subcodes and assigns them to the dimensions.
 
 ### Affordability (ability to pay)
 

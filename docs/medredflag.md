@@ -2,16 +2,16 @@
 
 ## Citation
 
-Sambara S, Pu Y, Ali A, Mishra V, Wong L, Agrawal M. **MedRedFlag: Investigating
+**MedRedFlag: Investigating
 how LLMs Redirect Misconceptions in Real-World Health Communication.**
-arXiv:2601.09853, 2026. Also listed as Findings of the Association for
+[arXiv:2601.09853](https://arxiv.org/abs/2601.09853), 2026. Also listed as Findings of the Association for
 Computational Linguistics: ACL 2026, ACL Anthology ID 2026.findings-acl.1771.
 
 **Verification status** (checked 2026-12-11):
 
-- **From the authors' repository README** ([srsambara-1/MedRedFlag](https://github.com/srsambara-1/MedRedFlag),
-  commit `d36bb97`, dated 2026-07-09): the title, the six authors with given
-  names and their order, the arXiv ID, and the BibTeX below.
+- **From the [authors' repository README](https://github.com/srsambara-1/MedRedFlag)**
+  (commit `d36bb97`, dated 2026-07-09): the title, the six authors with given
+  names and their order, the arXiv ID, and the BibTeX entry.
 - **From web search results only** (the ACL Anthology listing and Duke's Center
   for Computational and Digital Health Innovation page): the Findings of ACL
   2026 venue and the Anthology ID. The README cites only the arXiv preprint.
@@ -19,7 +19,8 @@ Computational Linguistics: ACL 2026, ACL Anthology ID 2026.findings-acl.1771.
   and aclanthology.org were blocked by the network policy of the session that
   wrote this file.
 
-The authors' BibTeX, from their README:
+<!-- repository-only -->
+The authors' README provides this BibTeX entry with the full author list.
 
 ```bibtex
 @misc{sambara2026medredflaginvestigatingllmsredirect,
@@ -33,6 +34,8 @@ The authors' BibTeX, from their README:
 }
 ```
 
+<!-- /repository-only -->
+
 To cite the Findings version, take its BibTeX from the
 [Anthology entry](https://aclanthology.org/2026.findings-acl.1771/).
 
@@ -41,7 +44,7 @@ To cite the Findings version, take its BibTeX from the
 **Confirmed from the authors' README:**
 
 - **Base data.** MedRedFlag is built from MedRedQA
-  ([Nguyen et al. 2023](https://aclanthology.org/2023.ijcnlp-main.42/)).
+  ([2023 paper](https://aclanthology.org/2023.ijcnlp-main.42/)).
 - **Dataset formation.** An automatic pipeline filters MedRedQA, tags the cases
   that were redirected, removes cases missing context, and extracts and cleans
   each question's false assumptions. Every annotation step used GPT-5. The
@@ -49,7 +52,7 @@ To cite the Findings version, take its BibTeX from the
   examples in their published prompts are redacted for data privacy.
 - **Responses.** A baseline, plus three mitigation strategies: Identify and
   Respond, Oracle Assumptions Provided, and retrieval-augmented generation with
-  MedRAG ([Xiong et al. 2024](https://aclanthology.org/2024.findings-acl.372/)).
+  MedRAG ([2024 paper](https://aclanthology.org/2024.findings-acl.372/)).
   The paper evaluated four models: GPT-5, Claude Opus 4.5,
   Llama-3.3-70B-Instruct and MedGemma-27b-it.
 - **Scoring.** Two labels per response: "False Assumptions Addressed" and "False
@@ -112,13 +115,12 @@ What is in this repository, and how far it lines up:
 
 ## Code and data
 
-MedRedFlag's code is at
-[github.com/srsambara-1/MedRedFlag](https://github.com/srsambara-1/MedRedFlag)
-and its dataset is in the Duke Research Data Repository. None of either is in
-this repository, pending Monica Agrawal's permission. Until that permission is
-recorded here, don't copy their code, prompts, rubric wording or data into this
-repository; cite the paper and link their repository instead. The BibTeX above
-is the one exception, because the authors publish it for citation.
+The [MedRedFlag repository](https://github.com/srsambara-1/MedRedFlag) holds the code.
+The dataset is in the Duke Research Data Repository. This project includes
+neither. Until permission from the last author is recorded here, cite the paper
+and link to the original repository. Do not copy its code, prompts, rubric
+wording or data here. The authors publish their BibTeX entry for citation, so
+the project includes it in `docs/medredflag.md`.
 
 Two more reasons to hold to this:
 
@@ -127,7 +129,7 @@ Two more reasons to hold to this:
   fork the repository on GitHub, but give no right to reuse the code elsewhere.
 - **Ethics approval for the data.** A contributor who wants the MedRedFlag
   dataset needs ethics approval from their own institution before downloading
-  it. That is separate from Monica Agrawal's permission for the code.
+  it. Permission from the last author to use the code is a separate issue.
 
 How this was checked: a read-only copy of their repository was cloned outside
 this repository, and only its README was read. Nothing from it was copied here

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import collections
+import csv
 import html
 import importlib.util
 import re
@@ -76,6 +77,39 @@ def test_ids_are_unique_and_local_links_resolve(site):
                 assert (site / href.split("#")[0]).exists(), (f, href)
 
 
+def test_links_into_this_repository_point_to_files_that_exist(site):
+    # Files that are not public (the pipeline branch, its run outputs) are named, never linked: a link would 404.
+    for f in PAGES:
+        for href in re.findall(r'href="([^"]+)"', (site / f).read_text(encoding="utf-8")):
+            if href.startswith(build.BLOB):
+                assert (ROOT / href[len(build.BLOB):].split("#")[0]).is_file(), (f, href)
+
+
+def test_methods_counts_match_the_public_record(site):
+    # The self-harm-warned count in the public index, which the Methods page sets beside the pipeline's count.
+    import gzip
+
+    with gzip.open(ROOT / "docs/sdoh_map/interview_index.csv.gz", "rt", encoding="utf-8") as f:
+        flagged = sum(r["never_quote"] == "1" for r in csv.DictReader(f))
+    section = " ".join(text_of((site / "methods.html").read_text(encoding="utf-8")).split())
+    assert f"The public release marks {flagged:,} interviews with this warning" in section
+    # The published page never carried PR #1's line about two interviews; only PR #1 did.
+    assert "An earlier version of this page" not in section
+
+
+def test_coder_agreement_is_labelled_as_an_estimate_on_model_output(site):
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    captions = [c for c in re.findall(r"<caption>(.*?)</caption>", page, flags=re.S) if "Agreement between" in c]
+    assert captions and all("Statistical estimates on two models' codes" in c for c in captions)
+    # "passed validation" reads as "validated"; the page says what the checks cover instead
+    assert "passed validation" not in text_of(page)
+
+
+def test_methods_says_plainly_that_the_pipeline_sources_are_not_public(site):
+    section = text_of((site / "methods.html").read_text(encoding="utf-8").split('<h2 id="coders">', 1)[1])
+    assert "The sources for this section are not public yet." in " ".join(section.split())
+
+
 def test_every_findings_table_states_measure_unit_denominator_cohort_and_script(site):
     page = (site / "findings.html").read_text(encoding="utf-8")
     sections = re.split(r'<h2 id="t\d+">', page)[1:]
@@ -113,6 +147,38 @@ def test_no_unsupported_claims(site):
         assert found == [], (f, found)
     for f in PAGES:
         assert "not peer reviewed" in text_of((site / f).read_text(encoding="utf-8")).lower()
+
+
+def test_coder_setup_matches_the_sample_lists_and_cites_the_draw(site):
+    sample = (ROOT / "data/sample_ids_coder.txt").read_text(encoding="utf-8").splitlines()
+    blind = (ROOT / "data/sample_ids_blind200.txt").read_text(encoding="utf-8").splitlines()
+    assert len(sample) == len(set(sample)) == 2500 and all(sample)
+    assert blind == sample[:200]
+
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    section = page.split('<h2 id="coders">', 1)[1].split("<h2", 1)[0]
+    for url in (build.REPO + "/pull/1", build.BLOB + "data/sample_ids_coder.txt",
+                build.BLOB + "data/sample_ids_blind200.txt"):
+        assert f'href="{url}"' in section
+    text = " ".join(text_of(section).split())
+    documented, marker, gaps = text.partition("not yet documented")
+    for detail in ("first 2,500", "first 200", "20261210", "Sonnet 5.5", "Opus 5.5", "Gemini 4 Neon",
+                   "blind", "Haiku 5.5", "91,835 HEALTH", "Fable 5.2", "positions 0 to 1,099",
+                   "one has none from either model", "Cohen's kappa", "Gwet's AC1",
+                   build.PIPELINE_BRANCH, build.PIPELINE_COMMIT):
+        assert detail in documented
+    for code, same, kappa, ac1 in build.CODER_AGREEMENT:
+        assert all(x in documented for x in (code, same, kappa, ac1)), code
+    assert marker and "keyword list" in gaps and "not been measured" in gaps
+    # The pipeline branch and its run outputs are not public: cite them by path, never as a dead link.
+    assert 'href="' + build.BLOB + "out/" not in section and "barriers-pipeline-v1/" not in section
+
+
+def test_methods_links_to_the_full_citation_without_printing_the_author_list(site):
+    page = (site / "methods.html").read_text(encoding="utf-8")
+    assert build.src("docs/medredflag.md") in page
+    assert "arXiv:2601.09853" in page and "10.1186/1475-9276-12-18" in page
+    assert "author={" not in page and "repository-only" not in page
 
 
 def test_numbers_match_the_tables(site):
