@@ -76,6 +76,19 @@ def test_ids_are_unique_and_local_links_resolve(site):
                 assert (site / href.split("#")[0]).exists(), (f, href)
 
 
+def test_links_into_this_repository_point_to_files_that_exist(site):
+    # Files that are not public (the pipeline branch, its run outputs) are named, never linked: a link would 404.
+    for f in PAGES:
+        for href in re.findall(r'href="([^"]+)"', (site / f).read_text(encoding="utf-8")):
+            if href.startswith(build.BLOB):
+                assert (ROOT / href[len(build.BLOB):].split("#")[0]).is_file(), (f, href)
+
+
+def test_methods_says_plainly_that_the_pipeline_sources_are_not_public(site):
+    section = text_of((site / "methods.html").read_text(encoding="utf-8").split('<h2 id="coders">', 1)[1])
+    assert "The sources for this section are not public yet." in " ".join(section.split())
+
+
 def test_every_findings_table_states_measure_unit_denominator_cohort_and_script(site):
     page = (site / "findings.html").read_text(encoding="utf-8")
     sections = re.split(r'<h2 id="t\d+">', page)[1:]

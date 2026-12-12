@@ -678,7 +678,8 @@ def methods() -> str:
 site were drafted by Claude, an AI model, in Claude Code sessions. So were the readable copy of the codebook,
 the analysis plan and the MedRedFlag note below. Codex updated the sampling and coding details from the
 project’s public records. Claude then filled in the <a href="#coders">coder setup</a> from the pipeline's code
-and run records. Where a document says “I” or “my reading”, that is the model speaking.</p>
+and run records, which are not public yet. Where a document says “I” or “my reading”, that is the model
+speaking.</p>
 <p>The labels behind every precision figure are model output from one of those sessions. No person has graded
 them yet.</p>
 
@@ -725,13 +726,15 @@ pipeline's run records state, and marks each gap “to fill”.</p>
 {md(DOCS / "analysis_plan_v1.md")}
 
 <h2 id="coders">Coder setup</h2>
-<p>This section comes from the study's pipeline code and run records, which are not yet in this repository.
-The code and prompts are on the unpublished pipeline branch (<code>{PIPELINE_BRANCH}</code>, commit
-<code>{PIPELINE_COMMIT}</code>). The run outputs under <code>out/</code> stay off GitHub because they hold codes
-for individual interviews. The call log, {rec("out/call_log.jsonl")}, records every paid call with its step,
-model, tokens and cost, and no interview text. Each statement below names its source, so it can be checked once the
-branch is published. Only the two ID lists, from <a href="{REPO}/pull/1">pull request #1</a>, are public
-now. The <a href="#keywords">keyword precision check</a> is a separate exercise.</p>
+<p><strong>The sources for this section are not public yet.</strong> It comes from the study's pipeline code
+and run records, and nobody outside the project can check it against them until they are published.</p>
+<p>The code and prompts are on the pipeline branch <code>{PIPELINE_BRANCH}</code> (commit
+<code>{PIPELINE_COMMIT}</code>), which is not public. The run outputs under <code>out/</code> stay off GitHub
+because they hold codes for individual interviews. Each statement below names its source by path, without a
+link: those paths are on that branch or in its run outputs, not in this repository. The call log,
+{rec("out/call_log.jsonl")}, records every paid call with its step, model, tokens and cost, and no interview
+text. Only the two ID lists, from <a href="{REPO}/pull/1">pull request #1</a>, are public now. The
+<a href="#keywords">keyword precision check</a> is a separate exercise.</p>
 
 <h3>Which interviews count as health interviews</h3>
 <ol>

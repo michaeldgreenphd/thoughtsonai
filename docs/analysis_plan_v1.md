@@ -5,9 +5,9 @@ files and the public history of the two sample lists. Sections 2 and 3 were
 then checked against the study's pipeline code and run records.
 
 - **[stated]** means a project file, commit or linked pull request records it.
-- **[pipeline]** means the study's pipeline code or run records state it. They
-  are not yet in this repository: the code is on the unpublished branch
-  `barriers-pipeline-v1` (commit `a774490`), and the run outputs under `out/`
+- **[pipeline]** means the study's pipeline code or run records state it. These
+  sources are not public yet: the code is on the branch `barriers-pipeline-v1`
+  (commit `a774490`), which is not published, and the run outputs under `out/`
   stay off GitHub. The coder setup on the Methods page names the file for each.
 - **[observed]** means a measurement from the cited files.
 - **[inferred]** marks my interpretation. Check it before relying on it.
