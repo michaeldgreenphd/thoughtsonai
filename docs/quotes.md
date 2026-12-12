@@ -4,7 +4,8 @@ The only file in this repository that may quote an interview. On 2026-12-11
 the repository owner picked 13 barrier quotes from 64 candidates (round 1),
 6 quotes of AI limited by the real world from 24 candidates (round 2), and 21
 barrier quotes from a separate draw of 65 candidates (round 3; 2 were already
-listed, so 19 were added).
+listed, and the owner later dropped 2 that did not describe the barrier
+they were filed under, so 17 were added).
 `scripts/explore/quote_candidates.py` drew the candidates from English
 interviews, and they were then narrowed by hand. None comes from an interview with a
 content warning, and none mentions suicide or self-harm, abuse, sexual health,
@@ -106,14 +107,6 @@ Interview `r1-iaqpay6i`, turn 30. Category: Waits, appointment availability and 
 > mmmhh new efficient workflow, shorter waiting times for patients and more times for us doctors to chill a bit and not burnout
 
 Interview `r1-cf2lf9fc`, turn 34. Category: Waits, appointment availability and workforce shortages. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
-> GPS took away my ability to drive to places I don’t go often to.
-
-Interview `r1-m5v2spjb`, turn 24. Category: Distance, rural location and transportation. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
-
-> I personally want to keep ai far away from healthcare
-
-Interview `r1-9w0bz6n9`, turn 34. Category: Distance, rural location and transportation. Type: barrier. Source: Anthropic, "Your thoughts on AI", CC BY 4.0.
 
 > Ai can give me a way better service in diagnosing my issue, than the doctor who charges $400 for a 10 minute session.
 
